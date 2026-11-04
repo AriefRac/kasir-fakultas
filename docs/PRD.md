@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| **Versi** | 1.4 (Draf) |
-| **Tanggal** | 2 November 2026 |
+| **Versi** | 1.6 (Draf) |
+| **Tanggal** | 5 November 2026 |
 | **Penyusun** | Arief |
 | **Status** | Draf untuk ditinjau |
 
@@ -15,6 +15,8 @@
 | 1.2 | Hasil diskusi role dan MVP. Akun dipisah menjadi **akun operasional** dan **akun portal**. Admin boleh bertransaksi, tetapi persetujuan tetap di Dosen Pengawas (satu orang). **Shift dihapus**. Refund, kurang/lebih bayar, stok opname, dan LAP-08 masuk MVP. Fitur MVP diurutkan menjadi wajib dan opsional. |
 | 1.3 | Hasil diskusi rekonsiliasi dan pencairan. Ditambah alur rekonsiliasi harian, status TANPA_DANA (kerugian ditanggung pengelola), dana belum teridentifikasi, batas masuknya refund, pengawasan perubahan rekening, dan biaya transfer yang ditanggung pengelola untuk sementara. Pertanyaan terbuka disusun per role. |
 | 1.4 | **Showcase berbayar ditunda** sampai perjanjian disepakati: lemari pihak lain, biaya showcase, mode POTONG/TAGIH, LAP-05, dan LAP-06 keluar dari MVP. Barang dingin dicatat lewat lokasi (Rak Umum atau Kulkas) dengan satu produk dan stok per lokasi. **Biaya dingin masuk dana usaha** bersama markup, tanpa transfer terpisah. Perangkat MVP hanya laptop, sehingga struk tampil di layar dan cetak menjadi opsional. |
+| 1.5 | Pembayaran memakai **QRIS cetak di meja kasir**. Layar pembayaran hanya untuk kasir, tidak ditunjukkan ke pembeli, dan tidak menampilkan gambar QRIS; kasir menyebutkan nominal ke pembeli. FR yang berubah: FR-POS-04, FR-SET-03; ikut disesuaikan: alur 9.3 dan risiko salah ketik nominal (bagian 11). Istilah **"Lokasi" diganti "Showcase"** di seluruh PRD dan layar; Rak Umum dan Kulkas adalah showcase milik pengelola, sedangkan lemari pihak lain disebut showcase berbayar (tetap ditunda). FR yang berubah: FR-MD-04 dan glosarium; ikut disesuaikan istilahnya: FR-MD-05, 06, FR-STK-06, 08, FR-POS-02, FR-LAP-02, LAP-01, 04, 07, matriks 4.2, alur 9.1–9.5, dan bagian 12.1. Model data tidak berubah. |
+| 1.6 | Pilihan **"Tersedia dingin" dihapus**: "dingin" bukan sifat produk, melainkan akibat penempatan di showcase berjenis Kulkas. Saat mendaftarkan produk, Admin memilih satu atau lebih showcase, dan sistem membuat satu penempatan per showcase. Di POS dan struk, **nama showcase selalu tampil** di setiap baris; label "(dingin)" menjadi tanda tambahan untuk Kulkas. Satu baris keranjang = satu penempatan. Ditambah pertanyaan terbuka soal mengenali asal showcase barang yang identik secara fisik. FR yang berubah: FR-MD-10, FR-POS-02, FR-POS-03, FR-POS-07; ikut disesuaikan: contoh struk 5.3, kriteria penerimaan 6.4, alur 9.2 dan 9.3, risiko di bagian 11, pertanyaan 13.8, dan Lampiran A. |
 
 ---
 
@@ -32,7 +34,7 @@ Saat ini perhitungan dilakukan manual (catatan/spreadsheet), sehingga:
 
 ### 1.2 Tujuan produk
 1. Menghitung **harga jual otomatis** = harga beli + markup 15% + biaya dingin (jika barang ada di kulkas).
-2. Menghubungkan **supplier ↔ produk ↔ lokasi (rak/kulkas)** sehingga stok dan biaya dingin per unit terjual dihitung otomatis.
+2. Menghubungkan **supplier ↔ produk ↔ showcase (rak/kulkas)** sehingga stok dan biaya dingin per unit terjual dihitung otomatis.
 3. Menyiapkan struktur data untuk **showcase berbayar**, supaya dapat ditambahkan tanpa merombak sistem setelah perjanjiannya disepakati.
 4. Menerima pembayaran **hanya melalui QRIS statis**, dengan konfirmasi kasir dan rekonsiliasi.
 5. Menghasilkan **pencairan setiap hari Jumat** yang disetujui Dosen Pengawas, lengkap dengan laporan.
@@ -54,9 +56,9 @@ Saat ini perhitungan dilakukan manual (catatan/spreadsheet), sehingga:
 
 ### 2.1 Termasuk (in scope)
 - Manajemen akun operasional (Admin Pengelola, Dosen Pengawas, Kasir) dan akun portal (Supplier, Pemilik Showcase).
-- Master data supplier, produk (harga beli), lokasi (Rak Umum dan Kulkas), dan penempatan produk.
+- Master data supplier, produk (harga beli), showcase (Rak Umum dan Kulkas), dan penempatan produk.
 - Perhitungan harga jual otomatis dari harga beli + markup + biaya dingin.
-- Stok barang titipan per lokasi (masuk, pindah, terjual, retur, rusak/kedaluwarsa, opname).
+- Stok barang titipan per showcase (masuk, pindah, terjual, retur, rusak/kedaluwarsa, opname).
 - Kasir (POS) dengan pembayaran QRIS statis.
 - Void dan refund.
 - Rekonsiliasi pembayaran QRIS.
@@ -103,10 +105,10 @@ Saat ini perhitungan dilakukan manual (catatan/spreadsheet), sehingga:
 | **Markup** | Tambahan 15% dari harga beli; pendapatan pengelola. |
 | **Biaya Dingin** | Tambahan harga per unit (default Rp500) untuk barang yang dijual dari kulkas, untuk menutup biaya listrik; masuk dana usaha. |
 | **Harga Jual** | Harga yang dibayar pembeli = harga beli + markup + biaya dingin (jika ada). |
-| **Lokasi (Showcase)** | Tempat barang disimpan. Di MVP: **Rak Umum** dan **Kulkas**, keduanya milik pengelola. Di layar disebut "Lokasi". Jenis **Lemari** milik pihak lain ditunda. |
+| **Showcase** | Tempat barang disimpan; istilah ini juga dipakai di layar. Di MVP: **Rak Umum** dan **Kulkas**, keduanya milik pengelola dan tanpa biaya showcase. Jenis **Lemari** milik pihak lain (**showcase berbayar**) ditunda. |
 | **Pemilik Showcase** | (Ditunda) Pemilik lemari: perorangan (mahasiswa, dosen, tendik) atau organisasi (prodi, UKM, ormawa). Menerima biaya showcase. |
-| **Rak Umum** | Lokasi bawaan milik pengelola tanpa biaya tambahan, untuk barang yang tidak disimpan di kulkas. |
-| **Penempatan** | Hubungan satu produk dengan satu lokasi; menyimpan stok di lokasi itu dan menentukan biaya dingin serta harga jual akhirnya. |
+| **Rak Umum** | Showcase bawaan milik pengelola tanpa biaya tambahan, untuk barang yang tidak disimpan di kulkas. |
+| **Penempatan** | Hubungan satu produk dengan satu showcase; menyimpan stok di showcase itu dan menentukan biaya dingin serta harga jual akhirnya. |
 | **Biaya Showcase** | (Ditunda) Tarif Rp per unit terjual yang **ditanggung supplier**, menjadi hak pemilik showcase. |
 | **Mode POTONG** | (Ditunda) Biaya showcase dipotong dari pencairan supplier, lalu dibayarkan pengelola ke pemilik showcase. |
 | **Mode TAGIH** | (Ditunda) Supplier menerima harga beli penuh, lalu sistem membuat tagihan biaya showcase yang dibayar supplier langsung ke pemilik showcase. |
@@ -143,8 +145,8 @@ Keterangan: ✔ = boleh, 👁 = lihat saja, - = tidak ada akses. Kolom Supplier 
 | Kelola akun | ✔ | ✔ setujui akun Dosen baru | - | - | - |
 | Kelola supplier & produk | ✔ | ✔ buat baru | 👁 nama & harga jual | 👁 miliknya | - |
 | Lihat harga beli & markup | ✔ | 👁 | - | 👁 harga beli miliknya | - |
-| Kelola lokasi (pemilik & showcase) | ✔ | 👁 | 👁 nama lokasi | 👁 miliknya | 👁 miliknya |
-| Kelola penempatan (biaya dingin; tarif & mode saat showcase berbayar aktif) | ✔ | ✔ buat baru | 👁 nama lokasi & harga jual | 👁 miliknya | 👁 miliknya |
+| Kelola showcase (dan pemiliknya saat showcase berbayar aktif) | ✔ | 👁 | 👁 nama showcase | 👁 miliknya | 👁 miliknya |
+| Kelola penempatan (biaya dingin; tarif & mode saat showcase berbayar aktif) | ✔ | ✔ buat baru | 👁 nama showcase & harga jual | 👁 miliknya | 👁 miliknya |
 | Catat barang masuk, retur & pindah stok | ✔ | 👁 | ✔ | 👁 miliknya | 👁 showcasenya |
 | Catat barang rusak/kedaluwarsa | ✔ verifikasi | 👁 | ✔ input | 👁 miliknya | 👁 showcasenya |
 | Stok opname | ✔ input & setujui input Kasir | ✔ setujui input Admin | ✔ input | - | - |
@@ -199,7 +201,7 @@ Komponen harga jual dan siapa yang menanggung:
 **Harga jual (dihitung otomatis per penempatan)**
 ```
 markup_unit  = harga_beli × 1500 / 10000            // 15%, tidak dibulatkan ke ratusan
-biaya_dingin = biaya tambahan dari lokasi            // default Rp500 untuk kulkas, Rp0 untuk lainnya
+biaya_dingin = biaya tambahan dari showcase            // default Rp500 untuk kulkas, Rp0 untuk lainnya
 harga_jual   = harga_beli + markup_unit + biaya_dingin
 ```
 Harga jual tidak dibulatkan. Rupiah tidak memakai pecahan, jadi hanya jika 15% dari harga beli menghasilkan pecahan, markup dibulatkan half-up ke Rp1 (contoh: harga beli Rp2.333 → markup Rp349,95 → **Rp350**).
@@ -264,8 +266,8 @@ Data penempatan:
 Struk:
 | Item | Qty | Harga | Jumlah |
 |---|--:|--:|--:|
-| Risoles | 2 | 5.750 | 11.500 |
-| Es Teh Botol (dingin) | 1 | 5.100 | 5.100 |
+| Risoles · Rak Umum | 2 | 5.750 | 11.500 |
+| Es Teh Botol · Kulkas (dingin) | 1 | 5.100 | 5.100 |
 | **Total dibayar via QRIS** | | | **16.600** |
 
 Pembagian:
@@ -281,7 +283,7 @@ Pembagian:
 
 Periode **Jumat 16 Okt 2026 00.00 sampai Kamis 22 Okt 2026 23.59**, dibayar **Jumat 23 Okt 2026**.
 
-| Supplier | Produk | Lokasi | Harga beli | Harga jual | Terjual | Penjualan |
+| Supplier | Produk | Showcase | Harga beli | Harga jual | Terjual | Penjualan |
 |---|---|---|--:|--:|--:|--:|
 | A | Risoles | Rak Umum | 5.000 | 5.750 | 120 | 690.000 |
 | B | Es Teh Botol | Kulkas | 4.000 | 5.100 | 50 | 255.000 |
@@ -343,19 +345,19 @@ Prioritas memakai MoSCoW: **M** (Must), **S** (Should), **C** (Could). **T** ber
 | FR-MD-01 | **Supplier**: nama, jenis (civitas/eksternal), nomor identitas untuk civitas (NIM/NIDN/NIP), kontak, rekening (bank/e-wallet, nomor, atas nama), status, akun portal (opsional). | M |
 | FR-MD-02 | **Produk**: kode, nama, supplier, **harga beli**, kategori, status, foto (opsional). Harga jual tidak diinput, melainkan dihitung otomatis per penempatan. Harga beli hanya bisa diubah Admin dan berlaku untuk penjualan setelah waktu perubahan. | M |
 | FR-MD-03 | **Pemilik Showcase**: jenis (perorangan/organisasi), nama (misalnya "Fakultas Teknik"), kategori (mahasiswa/dosen/tendik/fakultas/prodi/UKM/ormawa), nomor identitas atau kode unit, rekening tujuan, akun penanggung jawab (satu atau lebih, opsional), status. | T |
-| FR-MD-04 | **Lokasi (showcase)**: kode, nama, jenis (**Rak Umum / Kulkas**; **Lemari** ditunda), pemilik, kapasitas (opsional), **biaya dingin per unit** (default Rp500 untuk kulkas, Rp0 untuk lainnya), status. Sistem menyediakan **Rak Umum** dan **Kulkas** milik pengelola. Di layar disebut "Lokasi". | M |
-| FR-MD-05 | **Penempatan**: produk × lokasi; biaya dingin (mengikuti lokasi, bisa diubah per penempatan), stok, tanggal mulai/selesai, status. Sistem menampilkan rincian harga jual akhir. Kolom tarif biaya showcase dan mode tagih disiapkan untuk tahap berikutnya dan kosong di MVP. | M |
-| FR-MD-06 | Satu produk boleh berada di beberapa lokasi dengan harga jual berbeda (contoh: Es Teh Botol di Rak Umum Rp4.600, di Kulkas Rp5.100). Barang yang sama tetap **satu produk**, bukan dua produk terpisah, sehingga harga beli cukup disimpan sekali. Satu pasangan produk-lokasi hanya boleh punya satu penempatan aktif. | M |
+| FR-MD-04 | **Showcase**: kode, nama, jenis (**Rak Umum / Kulkas**; **Lemari** ditunda), pemilik, kapasitas (opsional), **biaya dingin per unit** (default Rp500 untuk kulkas, Rp0 untuk lainnya), status. Sistem menyediakan **Rak Umum** dan **Kulkas** milik pengelola. Di layar disebut "Showcase". | M |
+| FR-MD-05 | **Penempatan**: produk × showcase; biaya dingin (mengikuti showcase, bisa diubah per penempatan), stok, tanggal mulai/selesai, status. Sistem menampilkan rincian harga jual akhir. Kolom tarif biaya showcase dan mode tagih disiapkan untuk tahap berikutnya dan kosong di MVP. | M |
+| FR-MD-06 | Satu produk boleh berada di beberapa showcase dengan harga jual berbeda (contoh: Es Teh Botol di Rak Umum Rp4.600, di Kulkas Rp5.100). Barang yang sama tetap **satu produk**, bukan dua produk terpisah, sehingga harga beli cukup disimpan sekali. Satu pasangan produk-showcase hanya boleh punya satu penempatan aktif. | M |
 | FR-MD-07 | Perubahan harga beli, tarif, biaya dingin, atau mode tagih hanya berlaku untuk penjualan setelah waktu perubahan (tidak berlaku mundur) dan tercatat di audit log. | M |
 | FR-MD-08 | Cetak label harga/barcode per penempatan, sehingga hasil scan langsung menunjukkan produk, showcase, dan harga jualnya. | S |
 | FR-MD-09 | Dosen Pengawas dapat mendaftarkan supplier, produk, dan penempatan **baru**. Data itu ditandai untuk ditinjau Admin dan tercatat di audit log. Mengubah data yang sudah ada serta mendaftarkan pemilik dan showcase tetap tugas Admin. Penempatan yang melibatkan Dosen sendiri harus didaftarkan Admin. | M |
-| FR-MD-10 | Saat mendaftarkan produk tersedia pilihan **"Tersedia dingin"**. Jika dipilih, sistem membuat penempatan Rak Umum dan Kulkas sekaligus. | M |
+| FR-MD-10 | Saat mendaftarkan produk, Admin memilih **satu atau lebih showcase** dari daftar showcase aktif (Rak Umum tercentang secara default), dan sistem membuat satu penempatan untuk setiap showcase yang dipilih. Penempatan di showcase berjenis Kulkas otomatis memakai biaya dingin; tidak ada penanda "dingin" terpisah di produk. | M |
 
 Kriteria penerimaan:
 - Harga jual selalu sama dengan harga beli + markup + biaya dingin, dan tidak bisa diubah manual.
 - Saat showcase berbayar aktif, sistem menolak tarif biaya showcase yang lebih besar dari harga beli.
-- Lokasi tidak bisa dinonaktifkan selama masih ada stok atau penempatan aktif.
-- Setiap barang yang dijual **selalu** terhubung ke satu penempatan (minimal Rak Umum), sehingga lokasinya selalu dapat ditelusuri.
+- Showcase tidak bisa dinonaktifkan selama masih ada stok atau penempatan aktif.
+- Setiap barang yang dijual **selalu** terhubung ke satu penempatan (minimal Rak Umum), sehingga showcasenya selalu dapat ditelusuri.
 
 ### 6.3 Stok titipan (STK)
 | ID | Kebutuhan | Prioritas |
@@ -365,20 +367,20 @@ Kriteria penerimaan:
 | FR-STK-03 | Catat retur ke supplier, barang rusak, dan barang kedaluwarsa beserta alasannya. Catatan rusak/kedaluwarsa dari Kasir harus diverifikasi Admin. | M |
 | FR-STK-04 | Kasir atau Admin memindahkan stok antar-penempatan produk yang sama (misalnya mendinginkan barang dari Rak Umum ke Kulkas); total stok tidak berubah dan harga jual mengikuti penempatan tujuan. | M |
 | FR-STK-05 | Stok dicek saat kasir menekan Bayar, dan transaksi tidak bisa diproses jika melebihi stok tercatat. Setelah pembeli membayar, transaksi tidak diblokir; selisih stok terlihat saat opname. Admin dapat mengaktifkan pengaturan "izinkan stok minus". | M |
-| FR-STK-06 | Stok opname per lokasi; selisih dicatat dan harus disetujui Admin. Opname yang diinput Admin disetujui Dosen Pengawas. | M |
+| FR-STK-06 | Stok opname per showcase; selisih dicatat dan harus disetujui Admin. Opname yang diinput Admin disetujui Dosen Pengawas. | M |
 | FR-STK-07 | Peringatan stok menipis dan barang mendekati kedaluwarsa. | C |
-| FR-STK-08 | Stok ditampilkan per lokasi beserta total per produk. | M |
+| FR-STK-08 | Stok ditampilkan per showcase beserta total per produk. | M |
 
 ### 6.4 Kasir / POS (POS)
 | ID | Kebutuhan | Prioritas |
 |---|---|:-:|
 | FR-POS-01 | Transaksi dibuat oleh akun Kasir atau Admin yang sedang login, tanpa buka/tutup shift. Akun dan waktu tercatat di setiap transaksi. | M |
-| FR-POS-02 | Tambah item lewat pencarian nama/kode; scan barcode penempatan menyusul jika scanner tersedia. Jika produk ada di lebih dari satu lokasi, kasir wajib memilih versi yang diambil pembeli, misalnya "Es Teh Botol" atau "Es Teh Botol (dingin)". Stok berkurang dari lokasi itu saja. | M |
-| FR-POS-03 | Tampilkan harga jual per item dan total. Item dari kulkas diberi label **"(dingin)"**. Kasir tidak melihat harga beli maupun markup. | M |
-| FR-POS-04 | Layar pembayaran menampilkan gambar QRIS statis dan **nominal total dengan huruf besar** yang harus diketik pembeli. | M |
+| FR-POS-02 | Tambah item lewat pencarian nama/kode; scan barcode penempatan menyusul jika scanner tersedia. Satu baris keranjang mewakili **satu penempatan**. Jika produk hanya punya satu penempatan aktif, item langsung masuk keranjang. Jika lebih dari satu, kasir **wajib memilih showcase** (dengan nama, harga jual, dan stok tiap showcase) sebelum item masuk keranjang. Scan barcode penempatan melewati pemilihan ini. Stok berkurang dari showcase yang dipilih saja. | M |
+| FR-POS-03 | Tampilkan harga jual per item dan total. Setiap baris keranjang **selalu menampilkan nama showcase**; item dari showcase berjenis Kulkas diberi label tambahan **"(dingin)"**. Kasir tidak melihat harga beli maupun markup. | M |
+| FR-POS-04 | Layar pembayaran untuk kasir menampilkan **nominal total dengan huruf besar** untuk disebutkan ke pembeli. Pembeli memindai **QRIS statis yang dicetak di meja kasir**; layar ini tidak ditunjukkan ke pembeli dan tidak menampilkan gambar QRIS. | M |
 | FR-POS-05 | Kasir memeriksa pembayaran di aplikasi merchant jika punya akses; jika tidak, kasir memeriksa bukti bayar di HP pembeli. Kasir lalu menekan **"Pembayaran Diterima"** dan wajib mengisi nomor referensi (default 6 digit terakhir ID pembayaran; jumlah digit dapat diatur). Sistem menolak nomor yang sudah pernah dipakai; jika kebetulan memang sama, Admin yang memutuskan. Status menjadi LUNAS dan waktu bayar tercatat. | M |
 | FR-POS-06 | Kasir dapat membatalkan (void) transaksi sebelum LUNAS dengan alasan. Transaksi yang menunggu pembayaran otomatis kedaluwarsa setelah 15 menit (dapat diatur). | M |
-| FR-POS-07 | Struk ditampilkan di layar, berisi nomor transaksi, waktu, kasir, item (dengan label dingin), harga, total, dan nomor referensi QRIS. | M |
+| FR-POS-07 | Struk ditampilkan di layar, berisi nomor transaksi, waktu, kasir, item (dengan nama showcase dan label dingin), harga, total, dan nomor referensi QRIS. | M |
 | FR-POS-08 | Jika pembeli membayar kurang, kasir menambahkan pembayaran kedua untuk sisanya. Jika lebih, kelebihan dicatat dan Admin mentransfernya kembali. | M |
 | FR-POS-09 | Struk digital lewat QR atau tautan. | C |
 | FR-POS-10 | Layar kedua untuk pembeli (menampilkan keranjang dan QRIS). | C |
@@ -396,6 +398,7 @@ Kriteria penerimaan:
 - Kasir dan Admin tidak bisa mengubah harga atau memberi diskon di POS.
 - Transaksi LUNAS tidak bisa diubah atau dihapus; koreksi hanya melalui refund, kecuali penetapan TANPA_DANA (FR-REK-07).
 - Nomor transaksi unik dengan format `TRX-YYYYMMDD-NNNN`.
+- Item tidak bisa masuk keranjang tanpa showcase yang jelas; nama showcase tampil di keranjang dan struk.
 - Setiap baris transaksi menyimpan snapshot harga beli, markup, biaya dingin, harga jual, tarif biaya showcase, mode tagih, supplier, showcase, dan pemilik.
 
 ### 6.5 Rekap kasir (KSR)
@@ -463,7 +466,7 @@ Biaya dingin **tidak pernah** masuk tagihan TAGIH karena dibayar pembeli lewat Q
 | ID | Kebutuhan | Prioritas |
 |---|---|:-:|
 | FR-LAP-01 | Setiap laporan di bagian 7 dapat diunduh dalam **PDF dan CSV**. | M |
-| FR-LAP-02 | Filter sesuai jenis laporan: rentang tanggal/periode, supplier, lokasi, kasir. | M |
+| FR-LAP-02 | Filter sesuai jenis laporan: rentang tanggal/periode, supplier, showcase, kasir. | M |
 | FR-LAP-03 | Isi laporan dibatasi sesuai role (supplier hanya melihat data miliknya, dan seterusnya). | M |
 | FR-LAP-04 | Laporan pencairan untuk periode yang sudah DISETUJUI dibangkitkan dari snapshot pencairan, bukan dihitung ulang, sehingga angkanya selalu sama dengan yang dibayar. | M |
 
@@ -472,7 +475,7 @@ Biaya dingin **tidak pernah** masuk tagihan TAGIH karena dibayar pembeli lewat Q
 |---|---|:-:|
 | FR-SET-01 | Persentase markup (default 15%). Perubahan harus disetujui Dosen Pengawas, berlaku untuk penjualan setelah waktu persetujuan, dan harga jual semua penempatan otomatis dihitung ulang. | M |
 | FR-SET-02 | Biaya dingin default untuk kulkas baru (default Rp500). | M |
-| FR-SET-03 | Unggah gambar QRIS statis, NMID, dan nama merchant. | M |
+| FR-SET-03 | NMID dan nama merchant QRIS statis. Gambar QRIS tidak diunggah karena memakai QRIS cetak di meja kasir. | M |
 | FR-SET-04 | Jadwal dan cutoff pencairan, batas waktu pembayaran, jumlah digit nomor referensi wajib (default 6). | M |
 | FR-SET-05 | Kop laporan: logo, nama unit, alamat, nama penandatangan. | M |
 | FR-SET-06 | Biaya MDR QRIS (default 0%, ditanggung pengelola dari markup) dan pemisah CSV (default `;`). | S (M jika merchant mengenakan MDR) |
@@ -497,13 +500,13 @@ Biaya dingin **tidak pernah** masuk tagihan TAGIH karena dibayar pembeli lewat Q
 ### 7.1 Daftar laporan
 | ID | Laporan | Isi utama | Filter | Akses |
 |---|---|---|---|---|
-| LAP-01 | **Penjualan Harian / per Kasir** | No. transaksi, waktu, kasir, item, lokasi, harga jual, total, no. referensi, status | Tanggal, kasir | Admin, Dosen, Kasir (miliknya, tanpa harga beli/markup) |
+| LAP-01 | **Penjualan Harian / per Kasir** | No. transaksi, waktu, kasir, item, showcase, harga jual, total, no. referensi, status | Tanggal, kasir | Admin, Dosen, Kasir (miliknya, tanpa harga beli/markup) |
 | LAP-02 | **Margin Pengelola** | Per produk/supplier: qty, harga beli, markup per unit, total markup, markup direfund, biaya dingin (dipisah dari markup), MDR, kerugian TANPA_DANA, biaya transfer, margin bersih | Rentang tanggal / periode | Admin, Dosen |
 | LAP-03 | **Rekap Pencairan Mingguan** | Per penerima: jenis (supplier/pengelola), nama, rekening, nominal, status, tanggal bayar; total & cek invarian; catatan konflik kepentingan Dosen (jika ada); penyesuaian manual beserta alasannya; tanda rekening yang berubah sejak periode lalu; jumlah transaksi ditahan, TANPA_DANA, dan yang ditandai di LAP-08 | Periode | Admin, Dosen |
-| LAP-04 | **Slip Pencairan Supplier** | Per produk × lokasi: qty terjual, harga beli, hak supplier; refund; penyesuaian; saldo terbawa; diterima | Periode, supplier | Supplier (miliknya), Admin, Dosen |
+| LAP-04 | **Slip Pencairan Supplier** | Per produk × showcase: qty terjual, harga beli, hak supplier; refund; penyesuaian; saldo terbawa; diterima | Periode, supplier | Supplier (miliknya), Admin, Dosen |
 | LAP-05 | **Pendapatan Pemilik Showcase** (ditunda) | Per showcase × supplier × produk: qty, biaya showcase (POTONG = dibayar pengelola, TAGIH = status tagihan), total diterima | Periode, pemilik, showcase | Pemilik (miliknya), Admin, Dosen |
 | LAP-06 | **Tagihan Biaya Showcase** (ditunda) | No. tagihan, supplier, pemilik, periode, rincian, total, jatuh tempo, status | Periode, status | Supplier & Pemilik (miliknya), Admin, Dosen |
-| LAP-07 | **Stok per Lokasi** | Stok awal, masuk, pindah, terjual, retur, rusak/kedaluwarsa, stok akhir, selisih opname | Tanggal, lokasi, supplier | Admin, Dosen, Supplier (produknya), Pemilik (showcasenya) |
+| LAP-07 | **Stok per Showcase** | Stok awal, masuk, pindah, terjual, retur, rusak/kedaluwarsa, stok akhir, selisih opname | Tanggal, showcase, supplier | Admin, Dosen, Supplier (produknya), Pemilik (showcasenya) |
 | LAP-08 | **Rekonsiliasi QRIS** | Transaksi vs mutasi: cocok, tanpa mutasi, tanpa transaksi, selisih; tanda transaksi yang dilayani Admin dan transaksi kasir atas barang miliknya sendiri; transaksi ditahan dan TANPA_DANA; dana belum teridentifikasi | Tanggal | Admin, Dosen |
 | LAP-09 | **Log Aktivitas** (CSV saja) | Isi audit log | Tanggal, pengguna, aksi | Admin, Dosen |
 
@@ -550,7 +553,7 @@ erDiagram
   PAYMENTS |o--o| BANK_MUTATIONS : dicocokkan
 ```
 
-Di MVP hanya ada satu pemilik lokasi, yaitu pengelola, dan penerima pencairan hanya supplier. Tabel `showcase_owner_users` dan `showcase_invoices`, serta kolom tarif dan mode tagih, disiapkan untuk tahap showcase berbayar.
+Di MVP hanya ada satu pemilik showcase, yaitu pengelola, dan penerima pencairan hanya supplier. Tabel `showcase_owner_users` dan `showcase_invoices`, serta kolom tarif dan mode tagih, disiapkan untuk tahap showcase berbayar. Kolom `lokasi` di tabel `showcases` berisi letak fisik (misalnya "Gedung FST lt. 1").
 
 | Entitas | Kolom penting | Catatan |
 |---|---|---|
@@ -578,26 +581,26 @@ Di MVP hanya ada satu pemilik lokasi, yaitu pengelola, dan penerima pencairan ha
 
 ## 9. Alur Pengguna
 
-### 9.1 Menyiapkan lokasi
-1. Sistem menyediakan lokasi **Rak Umum** dan **Kulkas** milik pengelola. Admin dapat menambah kulkas lain.
+### 9.1 Menyiapkan showcase
+1. Sistem menyediakan showcase **Rak Umum** dan **Kulkas** milik pengelola. Admin dapat menambah kulkas lain.
 2. Untuk kulkas, biaya dingin terisi otomatis Rp500 dan dapat diubah Admin.
 
 ### 9.2 Titip barang
 1. Supplier membawa barang, lalu Kasir atau Admin mengecek apakah penempatannya sudah terdaftar.
 2. **Jika penempatan sudah ada**: Kasir atau Admin mencatat qty masuk (dan tanggal kedaluwarsa jika ada), lalu stok bertambah.
-3. **Jika penempatan belum ada**: barang belum bisa dijual dan Kasir tidak mencatat apa pun di sistem. Admin atau Dosen mendaftarkan supplier dan produk dengan harga beli yang disepakati (bisa dari HP), serta memilih "Tersedia dingin" bila barang juga disimpan di kulkas. Setelah itu, barang dicatat seperti langkah 2.
+3. **Jika penempatan belum ada**: barang belum bisa dijual dan Kasir tidak mencatat apa pun di sistem. Admin atau Dosen mendaftarkan supplier dan produk dengan harga beli yang disepakati (bisa dari HP), serta memilih showcase tempat barang akan ditaruh (misalnya Rak Umum dan Kulkas). Setelah itu, barang dicatat seperti langkah 2.
 4. Sistem menampilkan harga jual (harga beli + 15% + biaya dingin bila di kulkas).
 5. Sistem membuat tanda terima titip (PDF) untuk dikirim ke supplier dan disimpan sebagai bukti. Harga beli hanya muncul di versi Admin.
-6. Untuk mendinginkan barang, Kasir atau Admin mencatat pindah stok dari Rak Umum ke Kulkas. Total stok tetap, dan harga mengikuti lokasi baru.
+6. Untuk mendinginkan barang, Kasir atau Admin mencatat pindah stok dari Rak Umum ke Kulkas. Total stok tetap, dan harga mengikuti showcase baru.
 
 ### 9.3 Transaksi penjualan
 1. Kasir login dengan akunnya sendiri.
-2. Kasir mencari barang. Jika barang tersedia versi dingin dan biasa, kasir memilih sesuai barang yang diambil pembeli. Sistem menghitung total.
-3. Kasir menekan **Bayar**; sistem mengecek stok, lalu layar menampilkan QRIS statis dan nominal total.
-4. Pembeli scan QRIS, mengetik nominal yang tepat, lalu membayar.
+2. Kasir mencari barang. Jika barang ada di lebih dari satu showcase, kasir memilih showcase asal barang yang dibawa pembeli (misalnya Rak Umum atau Kulkas). Sistem menghitung total.
+3. Kasir menekan **Bayar**; sistem mengecek stok, lalu layar kasir menampilkan nominal total. Kasir menyebutkan nominal ke pembeli.
+4. Pembeli scan QRIS cetak di meja kasir, mengetik nominal yang tepat, lalu membayar.
 5. Kasir memeriksa pembayaran (nominal dan waktu sesuai), mengisi nomor referensi, lalu menekan **Pembayaran Diterima**. Cara pemeriksaan mengikuti FR-POS-05.
 6. Jika pembeli membayar kurang, kasir menambahkan pembayaran kedua. Jika lebih, kelebihannya dicatat dan Admin mentransfernya kembali.
-7. Sistem menandai LUNAS, mengurangi stok di lokasi yang dipilih, dan menampilkan struk.
+7. Sistem menandai LUNAS, mengurangi stok di showcase yang dipilih, dan menampilkan struk.
 8. Setiap hari, Admin merekonsiliasi transaksi dengan data merchant.
 
 ### 9.4 Pencairan Jumat
@@ -612,7 +615,7 @@ Di MVP hanya ada satu pemilik lokasi, yaitu pengelola, dan penerima pencairan ha
 1. Pembeli mengajukan keluhan; Kasir/Admin membuka transaksi dan memilih item serta qty yang direfund beserta alasannya.
 2. Dosen Pengawas menyetujui atau menolak.
 3. Admin mentransfer dana refund ke pembeli dan mengunggah bukti.
-4. Sistem mengembalikan stok ke lokasi asal (jika layak jual), membatalkan porsi supplier, markup, dan biaya dingin, lalu menyesuaikan pencairan (periode berjalan atau periode berikutnya).
+4. Sistem mengembalikan stok ke showcase asal (jika layak jual), membatalkan porsi supplier, markup, dan biaya dingin, lalu menyesuaikan pencairan (periode berjalan atau periode berikutnya).
 
 ### 9.6 Rekonsiliasi harian
 1. Setiap hari, Admin mengambil data dari merchant (bisa dari jarak jauh) dan mencocokkan per transaksi. Hari yang terlewat, misalnya akhir pekan, disusulkan per tanggal.
@@ -649,8 +652,8 @@ Di MVP hanya ada satu pemilik lokasi, yaitu pengelola, dan penerima pencairan ha
 | Risiko | Dampak | Mitigasi |
 |---|---|---|
 | Pembeli menunjukkan screenshot pembayaran palsu | Uang tidak masuk tetapi transaksi LUNAS | Kasir memeriksa pembayaran dan mengisi nomor referensi; nomor ganda ditolak; rekonsiliasi harian per transaksi; transaksi yang belum cocok ditahan dari pencairan. Jika kasir tanpa akses merchant, kecurangan baru ketahuan saat rekonsiliasi. Kerugian ditanggung pengelola (FR-REK-07). |
-| Pembeli salah mengetik nominal (harga tidak bulat, misalnya Rp2.875) | Kurang/lebih bayar | Nominal ditampilkan besar; fitur pembayaran tambahan dan pencatatan kelebihan bayar (FR-POS-08). |
-| Kasir salah memilih versi dingin/biasa | Harga dan stok per lokasi keliru | Pilihan versi wajib saat produk ada di dua lokasi; label "(dingin)" di layar dan struk; stok opname; barcode per penempatan jika scanner tersedia. |
+| Pembeli salah mengetik nominal (harga tidak bulat, misalnya Rp2.875) | Kurang/lebih bayar | Kasir menyebutkan nominal dan memeriksa nominal yang masuk; fitur pembayaran tambahan dan pencatatan kelebihan bayar (FR-POS-08). |
+| Kasir salah memilih showcase asal barang | Harga dan stok per showcase keliru; saat showcase berbayar aktif, biaya showcase masuk ke pemilik yang salah | Pemilihan showcase wajib saat produk ada di lebih dari satu showcase; nama showcase dan label "(dingin)" di layar dan struk; stok opname; barcode per penempatan jika scanner tersedia. Barang identik dari dua showcase non-kulkas tidak bisa dibedakan dari layar (13.8). |
 | Dua pembeli membayar nominal sama pada waktu berdekatan | Pencocokan keliru | Nomor referensi wajib; pencocokan memakai waktu + nomor referensi. |
 | Settlement QRIS dari acquirer masuk H+1 | Dana transaksi Kamis belum masuk saat transfer Jumat | Transfer dilakukan setelah settlement masuk (siang/sore Jumat), atau cutoff dimajukan ke Rabu lewat pengaturan. |
 | Kasir lupa mengonfirmasi | Pembayaran masuk tetapi transaksi tidak LUNAS | Transaksi menunggu otomatis kedaluwarsa; pembayaran terlihat sebagai MUTASI_TANPA_TRANSAKSI saat rekonsiliasi. |
@@ -673,9 +676,9 @@ Di MVP hanya ada satu pemilik lokasi, yaitu pengelola, dan penerima pencairan ha
 | No. | Fitur | Kebutuhan |
 |--:|---|---|
 | 1 | Login dan akun | FR-AUTH-01 sampai 04 |
-| 2 | Master data, lokasi, dan harga jual otomatis | FR-MD-01, 02, FR-MD-04 sampai 07, FR-MD-09, 10 |
+| 2 | Master data, showcase, dan harga jual otomatis | FR-MD-01, 02, FR-MD-04 sampai 07, FR-MD-09, 10 |
 | 3 | Pengaturan | FR-SET-01 sampai 05 |
-| 4 | Stok per lokasi, termasuk pindah stok dan opname | FR-STK-01 sampai 06, FR-STK-08 |
+| 4 | Stok per showcase, termasuk pindah stok dan opname | FR-STK-01 sampai 06, FR-STK-08 |
 | 5 | POS, QRIS, struk, void, kurang/lebih bayar, rekap kasir | FR-POS-01 sampai 08, FR-KSR-01 |
 | 6 | Refund | FR-RFD-01 sampai 05 |
 | 7 | Rekonsiliasi QRIS | FR-REK-01, FR-REK-04 sampai 08 |
@@ -761,6 +764,7 @@ Pertanyaan bertanda **(penting)** dapat mengubah rancangan alur atau data.
 5. Apakah memakai mode POTONG saja, atau supplier boleh memilih POTONG atau TAGIH? (Saran: POTONG saja.)
 6. Apakah lemari non-kulkas juga boleh membebankan biaya tambahan ke pembeli?
 7. Jika TAGIH dipakai, bolehkah tunggakan dipotong otomatis dari pencairan supplier berikutnya, dengan persetujuan supplier?
+8. **(penting)** Barang yang sama dari dua showcase non-kulkas (misalnya Rak Umum dan Lemari X) identik secara fisik, sehingga kasir tidak bisa tahu asalnya dari layar. Pilihan: (a) stiker harga/barcode per penempatan di setiap barang, (b) satu produk hanya boleh berada di satu showcase non-kulkas, atau (c) biaya showcase dihitung per barang yang ditaruh (pertanyaan 2), sehingga asal barang tidak memengaruhi pembagian uang. Di MVP dampaknya hanya selisih stok per showcase.
 
 ---
 
@@ -769,7 +773,7 @@ Pertanyaan bertanda **(penting)** dapat mengubah rancangan alur atau data.
 | Permintaan | Kebutuhan terkait | Laporan |
 |---|---|---|
 | Markup 15% (ada harga beli dan harga jual) | FR-MD-02, FR-SET-01, rumus 5.2 | LAP-02, LAP-04 |
-| Kulkas milik fakultas, barang dingin +Rp500 | FR-MD-04, FR-MD-05, FR-MD-10, FR-STK-04, FR-SET-02, FR-POS-03 | LAP-02, LAP-07 |
+| Kulkas milik fakultas, barang dingin +Rp500 | FR-MD-04, FR-MD-05, FR-MD-10, FR-STK-04, FR-SET-02, FR-POS-02, FR-POS-03 | LAP-02, LAP-07 |
 | (Ditunda) Showcase milik fakultas juga didaftarkan | FR-MD-03, `showcase_owners` | LAP-05 |
 | (Ditunda) Civitas menaruh lemari showcase | FR-MD-03, FR-MD-04, FR-MD-05 | LAP-05, LAP-07 |
 | (Ditunda) Biaya untuk tiap barang di showcase (per unit terjual) | FR-MD-05, FR-MD-07, rumus 5.5 | LAP-04, LAP-05 |
