@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| **Versi** | 1.6 (Draf) |
-| **Tanggal** | 5 November 2026 |
+| **Versi** | 1.9 (Draf) |
+| **Tanggal** | 8 November 2026 |
 | **Penyusun** | Arief |
 | **Status** | Draf untuk ditinjau |
 
@@ -17,6 +17,9 @@
 | 1.4 | **Showcase berbayar ditunda** sampai perjanjian disepakati: lemari pihak lain, biaya showcase, mode POTONG/TAGIH, LAP-05, dan LAP-06 keluar dari MVP. Barang dingin dicatat lewat lokasi (Rak Umum atau Kulkas) dengan satu produk dan stok per lokasi. **Biaya dingin masuk dana usaha** bersama markup, tanpa transfer terpisah. Perangkat MVP hanya laptop, sehingga struk tampil di layar dan cetak menjadi opsional. |
 | 1.5 | Pembayaran memakai **QRIS cetak di meja kasir**. Layar pembayaran hanya untuk kasir, tidak ditunjukkan ke pembeli, dan tidak menampilkan gambar QRIS; kasir menyebutkan nominal ke pembeli. FR yang berubah: FR-POS-04, FR-SET-03; ikut disesuaikan: alur 9.3 dan risiko salah ketik nominal (bagian 11). Istilah **"Lokasi" diganti "Showcase"** di seluruh PRD dan layar; Rak Umum dan Kulkas adalah showcase milik pengelola, sedangkan lemari pihak lain disebut showcase berbayar (tetap ditunda). FR yang berubah: FR-MD-04 dan glosarium; ikut disesuaikan istilahnya: FR-MD-05, 06, FR-STK-06, 08, FR-POS-02, FR-LAP-02, LAP-01, 04, 07, matriks 4.2, alur 9.1–9.5, dan bagian 12.1. Model data tidak berubah. |
 | 1.6 | Pilihan **"Tersedia dingin" dihapus**: "dingin" bukan sifat produk, melainkan akibat penempatan di showcase berjenis Kulkas. Saat mendaftarkan produk, Admin memilih satu atau lebih showcase, dan sistem membuat satu penempatan per showcase. Di POS dan struk, **nama showcase selalu tampil** di setiap baris; label "(dingin)" menjadi tanda tambahan untuk Kulkas. Satu baris keranjang = satu penempatan. Ditambah pertanyaan terbuka soal mengenali asal showcase barang yang identik secara fisik. FR yang berubah: FR-MD-10, FR-POS-02, FR-POS-03, FR-POS-07; ikut disesuaikan: contoh struk 5.3, kriteria penerimaan 6.4, alur 9.2 dan 9.3, risiko di bagian 11, pertanyaan 13.8, dan Lampiran A. |
+| 1.7 | **Transaksi baru disimpan saat LUNAS.** Status MENUNGGU_PEMBAYARAN, DIBATALKAN, dan KEDALUWARSA dihapus. Setiap kasir hanya punya **satu transaksi berjalan**; keranjang dan pembayaran yang belum dikonfirmasi hanya ada di layar POS dan **direset** jika kasir membatalkan, keluar dari POS, atau pindah menu. Pembatalan setelah kasir menekan Bayar meminta konfirmasi dengan alasan wajib dan dicatat di audit log beserta isi keranjang dan total. Nomor transaksi dibuat saat LUNAS sehingga tidak ada nomor yang terlewat. **Tech stack ditetapkan**: Laravel monolit (Blade), MySQL, DomPDF, Laravel Scheduler. FR yang berubah: FR-POS-05, FR-POS-06, FR-POS-08, FR-SET-04, FR-REK-08, FR-AUD-01; ikut disesuaikan: ruang lingkup 2.1, matriks 4.2, diagram status dan kriteria penerimaan 6.4, catatan model data `payments`, alur 9.3 dan 9.6, bagian 10 (keputusan teknis), risiko di bagian 11, prioritas 12.1, dan pertanyaan 13.2. |
+| 1.8 | Mitigasi laptop mati setelah pembeli membayar: kasir memeriksa riwayat setelah login dan membuat ulang transaksi dengan nomor referensi yang sama. Tidak ada FR yang berubah; yang disesuaikan: risiko di bagian 11 dan alur 9.3. |
+| 1.9 | Keputusan teknis frontend: **Tailwind CSS** dengan token warna dari `docs/design.md`, **Alpine.js** untuk interaksi di sisi browser (terutama layar kasir), dan ikon **Lucide**. Tidak memakai React/Inertia atau pustaka komponen seperti Ant Design. Tidak ada FR yang berubah; yang disesuaikan: bagian 10 (Keputusan teknis). |
 
 ---
 
@@ -60,7 +63,7 @@ Saat ini perhitungan dilakukan manual (catatan/spreadsheet), sehingga:
 - Perhitungan harga jual otomatis dari harga beli + markup + biaya dingin.
 - Stok barang titipan per showcase (masuk, pindah, terjual, retur, rusak/kedaluwarsa, opname).
 - Kasir (POS) dengan pembayaran QRIS statis.
-- Void dan refund.
+- Pembatalan transaksi dan refund.
 - Rekonsiliasi pembayaran QRIS.
 - Pencairan mingguan setiap Jumat ke supplier dengan alur persetujuan.
 - Laporan PDF dan CSV.
@@ -152,7 +155,7 @@ Keterangan: ✔ = boleh, 👁 = lihat saja, - = tidak ada akses. Kolom Supplier 
 | Stok opname | ✔ input & setujui input Kasir | ✔ setujui input Admin | ✔ input | - | - |
 | Transaksi POS | ✔ | - | ✔ | - | - |
 | Konfirmasi pembayaran QRIS | ✔ | - | ✔ | - | - |
-| Void transaksi sebelum lunas | ✔ | - | ✔ miliknya | - | - |
+| Batalkan transaksi yang sedang berjalan | ✔ miliknya | - | ✔ miliknya | - | - |
 | Ajukan refund | ✔ | - | ✔ | - | - |
 | Setujui refund | - | ✔ | - | - | - |
 | Rekonsiliasi QRIS | ✔ | 👁 | - | - | - |
@@ -378,26 +381,26 @@ Kriteria penerimaan:
 | FR-POS-02 | Tambah item lewat pencarian nama/kode; scan barcode penempatan menyusul jika scanner tersedia. Satu baris keranjang mewakili **satu penempatan**. Jika produk hanya punya satu penempatan aktif, item langsung masuk keranjang. Jika lebih dari satu, kasir **wajib memilih showcase** (dengan nama, harga jual, dan stok tiap showcase) sebelum item masuk keranjang. Scan barcode penempatan melewati pemilihan ini. Stok berkurang dari showcase yang dipilih saja. | M |
 | FR-POS-03 | Tampilkan harga jual per item dan total. Setiap baris keranjang **selalu menampilkan nama showcase**; item dari showcase berjenis Kulkas diberi label tambahan **"(dingin)"**. Kasir tidak melihat harga beli maupun markup. | M |
 | FR-POS-04 | Layar pembayaran untuk kasir menampilkan **nominal total dengan huruf besar** untuk disebutkan ke pembeli. Pembeli memindai **QRIS statis yang dicetak di meja kasir**; layar ini tidak ditunjukkan ke pembeli dan tidak menampilkan gambar QRIS. | M |
-| FR-POS-05 | Kasir memeriksa pembayaran di aplikasi merchant jika punya akses; jika tidak, kasir memeriksa bukti bayar di HP pembeli. Kasir lalu menekan **"Pembayaran Diterima"** dan wajib mengisi nomor referensi (default 6 digit terakhir ID pembayaran; jumlah digit dapat diatur). Sistem menolak nomor yang sudah pernah dipakai; jika kebetulan memang sama, Admin yang memutuskan. Status menjadi LUNAS dan waktu bayar tercatat. | M |
-| FR-POS-06 | Kasir dapat membatalkan (void) transaksi sebelum LUNAS dengan alasan. Transaksi yang menunggu pembayaran otomatis kedaluwarsa setelah 15 menit (dapat diatur). | M |
+| FR-POS-05 | Kasir memeriksa pembayaran di aplikasi merchant jika punya akses; jika tidak, kasir memeriksa bukti bayar di HP pembeli. Kasir lalu menekan **"Pembayaran Diterima"** dan wajib mengisi nomor referensi (default 6 digit terakhir ID pembayaran; jumlah digit dapat diatur). Sistem menolak nomor yang sudah pernah dipakai; jika kebetulan memang sama, Admin yang memutuskan. Saat konfirmasi, sistem **menyimpan transaksi berstatus LUNAS** beserta nomor transaksi, pembayaran, dan waktu bayar. | M |
+| FR-POS-06 | Setiap kasir hanya punya **satu transaksi berjalan**. Keranjang dan pembayaran yang belum dikonfirmasi tidak disimpan sebagai transaksi: jika kasir menekan Batalkan, keluar dari POS, atau pindah menu, transaksi direset. Setelah kasir menekan Bayar, membatalkan atau keluar dari layar pembayaran meminta konfirmasi dengan **alasan wajib**, lalu dicatat di audit log: kasir, waktu, isi keranjang, total, dan nomor referensi jika sudah diisi. | M |
 | FR-POS-07 | Struk ditampilkan di layar, berisi nomor transaksi, waktu, kasir, item (dengan nama showcase dan label dingin), harga, total, dan nomor referensi QRIS. | M |
-| FR-POS-08 | Jika pembeli membayar kurang, kasir menambahkan pembayaran kedua untuk sisanya. Jika lebih, kelebihan dicatat dan Admin mentransfernya kembali. | M |
+| FR-POS-08 | Jika pembeli membayar kurang, kasir menambahkan pembayaran kedua untuk sisanya di transaksi yang sama sebelum konfirmasi; semua pembayaran disimpan saat transaksi LUNAS. Jika lebih, kelebihan dicatat dan Admin mentransfernya kembali. | M |
 | FR-POS-09 | Struk digital lewat QR atau tautan. | C |
 | FR-POS-10 | Layar kedua untuk pembeli (menampilkan keranjang dan QRIS). | C |
 | FR-POS-11 | Cetak struk ke printer thermal 58/80 mm melalui browser, jika printer tersedia. | C |
 
 Status transaksi:
 ```
-DRAF → MENUNGGU_PEMBAYARAN → LUNAS → DIREFUND_SEBAGIAN / DIREFUND
-                           ↘ DIBATALKAN (void) / KEDALUWARSA
-KEDALUWARSA → LUNAS (dipulihkan Admin saat rekonsiliasi)
+(keranjang di layar POS, belum disimpan) → LUNAS → DIREFUND_SEBAGIAN / DIREFUND
 LUNAS → TANPA_DANA (diusulkan Admin, disetujui Dosen)
 ```
+Transaksi yang dibatalkan sebelum LUNAS tidak disimpan sebagai transaksi; pembatalan setelah Bayar hanya tercatat di audit log (FR-POS-06).
 
 Kriteria penerimaan:
 - Kasir dan Admin tidak bisa mengubah harga atau memberi diskon di POS.
 - Transaksi LUNAS tidak bisa diubah atau dihapus; koreksi hanya melalui refund, kecuali penetapan TANPA_DANA (FR-REK-07).
-- Nomor transaksi unik dengan format `TRX-YYYYMMDD-NNNN`.
+- Nomor transaksi unik dengan format `TRX-YYYYMMDD-NNNN` dan dibuat saat transaksi LUNAS, sehingga tidak ada nomor yang terlewat.
+- Kasir tidak bisa memulai transaksi kedua sebelum transaksi berjalan dikonfirmasi atau dibatalkan.
 - Item tidak bisa masuk keranjang tanpa showcase yang jelas; nama showcase tampil di keranjang dan struk.
 - Setiap baris transaksi menyimpan snapshot harga beli, markup, biaya dingin, harga jual, tarif biaya showcase, mode tagih, supplier, showcase, dan pemilik.
 
@@ -427,7 +430,7 @@ Shift tidak dipakai. Pembayaran hanya lewat QRIS sehingga tidak ada uang tunai y
 | FR-REK-05 | Transaksi yang belum cocok ditahan dari pencairan sampai cocok, lalu masuk ke periode saat transaksi itu cocok. Draf pencairan dihitung ulang setelah rekonsiliasi. | M |
 | FR-REK-06 | LAP-08 menandai transaksi yang dilayani Admin dan transaksi kasir atas barang miliknya sendiri (nomor identitas kasir sama dengan supplier). Transaksi tersebut tidak diblokir. | M |
 | FR-REK-07 | Jika transaksi LUNAS terbukti tanpa dana, Admin mengusulkan status **TANPA_DANA** dan Dosen menyetujuinya, paling lambat Jumat berikutnya. Jika dana masuk sebagian, kekurangannya diperlakukan sama. Stok tidak dikembalikan. Supplier tetap menerima haknya, dan **kerugian ditanggung pengelola**. | M |
-| FR-REK-08 | Dana tanpa transaksi yang cocok dengan transaksi KEDALUWARSA dapat dipulihkan Admin menjadi LUNAS dengan catatan; stok berkurang dan tercatat di audit log. Dana yang tidak cocok dengan transaksi apa pun dicatat sebagai **belum teridentifikasi**: tidak dicairkan dan bukan pendapatan pengelola, sampai diklaim dan Admin mentransfernya kembali. | M |
+| FR-REK-08 | Dana yang tidak cocok dengan transaksi apa pun dicatat sebagai **belum teridentifikasi**: tidak dicairkan dan bukan pendapatan pengelola, sampai diklaim dan Admin mentransfernya kembali. Admin memeriksa log pembatalan (FR-POS-06) dengan nominal dan waktu yang sama; jika cocok, dana diberi catatan yang merujuk log tersebut, dan penyelesaiannya diputuskan bersama Dosen Pengawas (13.2). | M |
 
 ### 6.8 Pencairan Jumat (PCR)
 | ID | Kebutuhan | Prioritas |
@@ -476,7 +479,7 @@ Biaya dingin **tidak pernah** masuk tagihan TAGIH karena dibayar pembeli lewat Q
 | FR-SET-01 | Persentase markup (default 15%). Perubahan harus disetujui Dosen Pengawas, berlaku untuk penjualan setelah waktu persetujuan, dan harga jual semua penempatan otomatis dihitung ulang. | M |
 | FR-SET-02 | Biaya dingin default untuk kulkas baru (default Rp500). | M |
 | FR-SET-03 | NMID dan nama merchant QRIS statis. Gambar QRIS tidak diunggah karena memakai QRIS cetak di meja kasir. | M |
-| FR-SET-04 | Jadwal dan cutoff pencairan, batas waktu pembayaran, jumlah digit nomor referensi wajib (default 6). | M |
+| FR-SET-04 | Jadwal dan cutoff pencairan, jumlah digit nomor referensi wajib (default 6). | M |
 | FR-SET-05 | Kop laporan: logo, nama unit, alamat, nama penandatangan. | M |
 | FR-SET-06 | Biaya MDR QRIS (default 0%, ditanggung pengelola dari markup) dan pemisah CSV (default `;`). | S (M jika merchant mengenakan MDR) |
 | FR-SET-07 | Markup berbeda per kategori produk (menimpa markup global). | C |
@@ -484,7 +487,7 @@ Biaya dingin **tidak pernah** masuk tagihan TAGIH karena dibayar pembeli lewat Q
 ### 6.12 Audit log (AUD)
 | ID | Kebutuhan | Prioritas |
 |---|---|:-:|
-| FR-AUD-01 | Catat siapa, kapan, aksi, data sebelum/sesudah, dan alamat IP untuk: perubahan master data, harga beli, markup, tarif, dan biaya dingin; konfirmasi pembayaran; void; refund; penyesuaian dan persetujuan pencairan; serta perubahan pengaturan. | M |
+| FR-AUD-01 | Catat siapa, kapan, aksi, data sebelum/sesudah, dan alamat IP untuk: perubahan master data, harga beli, markup, tarif, dan biaya dingin; konfirmasi pembayaran; pembatalan transaksi setelah Bayar (FR-POS-06); refund; penyesuaian dan persetujuan pencairan; serta perubahan pengaturan. | M |
 | FR-AUD-02 | Admin dan Dosen dapat mencari audit log dan mengekspornya ke CSV. | S |
 
 ### 6.13 Dashboard (DSB)
@@ -567,7 +570,7 @@ Di MVP hanya ada satu pemilik showcase, yaitu pengelola, dan penerima pencairan 
 | `stock_movements` | id, placement_id, jenis (MASUK/TERJUAL/REFUND/PINDAH/RETUR/RUSAK/KEDALUWARSA/OPNAME), qty, ref_id, user_id, diverifikasi_oleh, waktu | |
 | `transactions` | id, no_trx, kasir_id (akun Kasir atau Admin), total, status, dibuat, dibayar, payout_period_id | |
 | `transaction_items` | id, transaction_id, placement_id, product_id, supplier_id, showcase_id, owner_id, nama_produk, **harga_beli, markup_bp, markup_unit, biaya_dingin, harga_jual**, qty, subtotal, tarif_biaya_showcase, biaya_showcase, mode_tagih, qty_refund | Semua nilai snapshot |
-| `payments` | id, transaction_id, nominal, no_referensi, dikonfirmasi_oleh, waktu, status_rekon | Bisa lebih dari satu per transaksi |
+| `payments` | id, transaction_id, nominal, no_referensi, dikonfirmasi_oleh, waktu, status_rekon | Bisa lebih dari satu per transaksi; disimpan bersama transaksi saat LUNAS |
 | `refunds` | id, transaction_id, item & qty, nilai, alasan, diajukan_oleh, disetujui_oleh, bukti_transfer, status | |
 | `payout_periods` | id, kode, mulai, selesai, tgl_bayar, status, dibuat_oleh, disetujui_oleh, disetujui_pada, catatan | |
 | `payouts` | id, period_id, jenis_penerima (SUPPLIER/PEMILIK/PENGELOLA), penerima_id, kotor, potongan, penyesuaian, saldo_terbawa, diterima, rekening_snapshot, rekening_berubah, biaya_transfer, status, bukti_transfer, dibayar_pada | Snapshot terkunci setelah disetujui |
@@ -600,8 +603,10 @@ Di MVP hanya ada satu pemilik showcase, yaitu pengelola, dan penerima pencairan 
 4. Pembeli scan QRIS cetak di meja kasir, mengetik nominal yang tepat, lalu membayar.
 5. Kasir memeriksa pembayaran (nominal dan waktu sesuai), mengisi nomor referensi, lalu menekan **Pembayaran Diterima**. Cara pemeriksaan mengikuti FR-POS-05.
 6. Jika pembeli membayar kurang, kasir menambahkan pembayaran kedua. Jika lebih, kelebihannya dicatat dan Admin mentransfernya kembali.
-7. Sistem menandai LUNAS, mengurangi stok di showcase yang dipilih, dan menampilkan struk.
-8. Setiap hari, Admin merekonsiliasi transaksi dengan data merchant.
+7. Sistem menyimpan transaksi sebagai LUNAS dengan nomor transaksi baru, mengurangi stok di showcase yang dipilih, dan menampilkan struk.
+8. Jika kasir membatalkan, keluar dari POS, atau pindah menu sebelum konfirmasi, transaksi direset dan tidak disimpan. Pembatalan setelah Bayar meminta alasan dan tercatat di audit log.
+9. Jika laptop mati atau browser tertutup sebelum struk tampil, kasir memeriksa riwayat setelah login. Jika transaksi belum tersimpan, kasir membuatnya ulang dengan nomor referensi yang sama.
+10. Setiap hari, Admin merekonsiliasi transaksi dengan data merchant.
 
 ### 9.4 Pencairan Jumat
 1. **Jumat 00.05**: sistem membuat draf `PCR-YYYYMMDD` untuk periode yang baru berakhir.
@@ -621,7 +626,7 @@ Di MVP hanya ada satu pemilik showcase, yaitu pengelola, dan penerima pencairan 
 1. Setiap hari, Admin mengambil data dari merchant (bisa dari jarak jauh) dan mencocokkan per transaksi. Hari yang terlewat, misalnya akhir pekan, disusulkan per tanggal.
 2. Setiap transaksi berstatus COCOK, TRANSAKSI_TANPA_MUTASI, atau MUTASI_TANPA_TRANSAKSI.
 3. **Transaksi tanpa mutasi** ditahan dari pencairan selama diperiksa. Jika terbukti tanpa dana, Admin mengusulkan TANPA_DANA dan Dosen menyetujuinya, paling lambat Jumat berikutnya.
-4. **Mutasi tanpa transaksi** dicocokkan dengan transaksi KEDALUWARSA dan dipulihkan menjadi LUNAS. Jika tidak ada yang cocok, dana dicatat sebagai belum teridentifikasi.
+4. **Mutasi tanpa transaksi** dicatat sebagai dana belum teridentifikasi. Admin memeriksa log pembatalan pada nominal dan waktu yang sama; jika cocok, dana diberi catatan yang merujuk log tersebut (FR-REK-08).
 
 ---
 
@@ -639,11 +644,17 @@ Di MVP hanya ada satu pemilik showcase, yaitu pengelola, dan penerima pencairan 
 | NFR-08 | Waktu | Seluruh waktu disimpan dan ditampilkan dalam WIB (Asia/Jakarta). |
 | NFR-09 | Kemudahan | Kasir baru dapat melakukan transaksi pertama setelah pelatihan ≤ 15 menit. |
 
-### Rekomendasi teknis (tidak mengikat)
-- **Aplikasi**: web app monolit, misalnya Django (Python) atau Laravel (PHP).
-- **Database**: PostgreSQL atau MySQL.
-- **PDF**: WeasyPrint (Django) atau DomPDF (Laravel) dari template HTML.
-- **Job terjadwal**: cron, Celery Beat (Django), atau Laravel Scheduler untuk job Jumat 00.05, kedaluwarsa transaksi, dan nonaktif akun kasir.
+### Keputusan teknis (ditetapkan di versi 1.7)
+- **Aplikasi**: Laravel (PHP), monolit dengan template Blade. Logika bisnis ditaruh di kelas service/action, bukan di controller, agar endpoint API dapat ditambahkan bila dibutuhkan.
+- **CSS** (ditetapkan di versi 1.9): Tailwind CSS lewat Vite. Token warna, huruf, dan ukuran dari `docs/design.md` dipetakan ke tema Tailwind; komponen memakai token tersebut, bukan kode hex atau palet warna bawaan Tailwind secara langsung.
+- **Interaksi browser** (versi 1.9): Alpine.js, terutama untuk layar kasir (keranjang, pilih showcase, modal pembayaran, satu transaksi berjalan). Layar lain cukup form Blade biasa. Keranjang hidup di browser sampai LUNAS (FR-POS-06), sehingga **harga, stok, dan nominal wajib dihitung dan divalidasi ulang di server** saat konfirmasi; nilai dari browser tidak dipercaya.
+- **Ikon** (versi 1.9): Lucide, dipakai sebagai SVG inline lewat komponen Blade dari satu sumber. Tidak mencampur set ikon lain.
+- **Animasi**: cukup transisi CSS/Tailwind dan `x-transition` Alpine, maksimal sekitar 200 ms agar tidak memperlambat kasir. Tidak memakai pustaka animasi.
+- **Tidak dipakai**: React/Inertia, Vue, Livewire, dan pustaka komponen UI (misalnya Ant Design). Pertimbangan: tim menguasai Laravel/Blade, hanya layar kasir yang benar-benar interaktif, dan desain sudah dirancang sebagai komponen Blade.
+- **Database**: MySQL. Nominal disimpan sebagai bilangan bulat (`unsignedBigInteger`), zona waktu aplikasi Asia/Jakarta.
+- **PDF**: DomPDF dari template HTML.
+- **Job terjadwal**: Laravel Scheduler (cron setiap menit) untuk job Jumat 00.05 dan nonaktif akun kasir.
+- **Hosting**: belum ditentukan; wajib mendukung cron dan versi PHP yang dipakai Laravel.
 
 ---
 
@@ -656,7 +667,8 @@ Di MVP hanya ada satu pemilik showcase, yaitu pengelola, dan penerima pencairan 
 | Kasir salah memilih showcase asal barang | Harga dan stok per showcase keliru; saat showcase berbayar aktif, biaya showcase masuk ke pemilik yang salah | Pemilihan showcase wajib saat produk ada di lebih dari satu showcase; nama showcase dan label "(dingin)" di layar dan struk; stok opname; barcode per penempatan jika scanner tersedia. Barang identik dari dua showcase non-kulkas tidak bisa dibedakan dari layar (13.8). |
 | Dua pembeli membayar nominal sama pada waktu berdekatan | Pencocokan keliru | Nomor referensi wajib; pencocokan memakai waktu + nomor referensi. |
 | Settlement QRIS dari acquirer masuk H+1 | Dana transaksi Kamis belum masuk saat transfer Jumat | Transfer dilakukan setelah settlement masuk (siang/sore Jumat), atau cutoff dimajukan ke Rabu lewat pengaturan. |
-| Kasir lupa mengonfirmasi | Pembayaran masuk tetapi transaksi tidak LUNAS | Transaksi menunggu otomatis kedaluwarsa; pembayaran terlihat sebagai MUTASI_TANPA_TRANSAKSI saat rekonsiliasi. |
+| Kasir membatalkan atau keluar dari POS setelah pembeli membayar | Pembayaran masuk tetapi transaksi tidak tersimpan | Satu transaksi berjalan per kasir; konfirmasi dan alasan wajib sebelum membatalkan setelah Bayar; pembatalan tercatat di audit log; dana terlihat sebagai MUTASI_TANPA_TRANSAKSI saat rekonsiliasi dan dicocokkan dengan log pembatalan (FR-REK-08). |
+| Laptop mati atau browser tertutup setelah pembeli membayar | Transaksi mungkin belum tersimpan | Kasir mencatat nomor referensi, nominal, dan barang sebelum pembeli pergi. Setelah login lagi, kasir memeriksa riwayat; jika transaksi belum ada, kasir membuatnya ulang dengan nomor referensi yang sama. Nomor ganda ditolak (FR-POS-05), sehingga tidak tercatat dua kali. Jika tidak dibuat ulang, dana menjadi belum teridentifikasi dan selisih stok terlihat saat opname. |
 | Satu akun kasir dipakai bergantian | Selisih tidak bisa ditelusuri ke orangnya | Setiap kasir wajib memakai akunnya sendiri (FR-POS-01); kunci layar PIN (FR-AUTH-05). |
 | Kasir mahasiswa berganti setiap semester | Akun lama masih aktif | Masa aktif akun kasir dan nonaktif otomatis. |
 | Jumat libur nasional | Pencairan terlambat | Tanggal bayar bergeser ke hari kerja berikutnya (FR-PCR-08). |
@@ -679,7 +691,7 @@ Di MVP hanya ada satu pemilik showcase, yaitu pengelola, dan penerima pencairan 
 | 2 | Master data, showcase, dan harga jual otomatis | FR-MD-01, 02, FR-MD-04 sampai 07, FR-MD-09, 10 |
 | 3 | Pengaturan | FR-SET-01 sampai 05 |
 | 4 | Stok per showcase, termasuk pindah stok dan opname | FR-STK-01 sampai 06, FR-STK-08 |
-| 5 | POS, QRIS, struk, void, kurang/lebih bayar, rekap kasir | FR-POS-01 sampai 08, FR-KSR-01 |
+| 5 | POS, QRIS, struk, pembatalan, kurang/lebih bayar, rekap kasir | FR-POS-01 sampai 08, FR-KSR-01 |
 | 6 | Refund | FR-RFD-01 sampai 05 |
 | 7 | Rekonsiliasi QRIS | FR-REK-01, FR-REK-04 sampai 08 |
 | 8 | Pencairan Jumat dengan persetujuan Dosen | FR-PCR-01 sampai 07, FR-PCR-12, 13 |
@@ -727,6 +739,7 @@ Pertanyaan bertanda **(penting)** dapat mengubah rancangan alur atau data.
 4. **(penting)** Apakah aplikasi merchant bisa dibuka di laptop, atau kasir harus memakai HP?
 5. Apakah penyedia QRIS mengenakan MDR, dan apakah tetap ditanggung pengelola dari markup?
 6. **(penting)** Kapan dana QRIS masuk ke rekening (settlement), termasuk transaksi Kamis malam dan akhir pekan?
+7. Jika dana belum teridentifikasi ternyata cocok dengan transaksi yang dibatalkan (pembeli sudah membayar tetapi barang sudah dibawa), bagaimana penyelesaiannya: hak supplier dibayar lewat penyesuaian manual (FR-PCR-03) dan sisanya menjadi pendapatan pengelola, atau dana dikembalikan ke pembeli bila diklaim?
 
 ### 13.3 Mekanisme pencairan
 1. **(penting)** Pencairan dilakukan lewat rekening bank, e-wallet, atau ada penerima yang menerima tunai?
