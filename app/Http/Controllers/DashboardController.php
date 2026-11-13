@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\DashboardPeriod;
 use App\Enums\MovementStatus;
 use App\Enums\OpnameStatus;
 use App\Enums\OverpaymentStatus;
@@ -23,36 +24,54 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 /**
- * Ringkasan hari ini (FR-DSB-01, opsional) dan daftar pekerjaan yang menunggu.
+ * Ringkasan per periode (FR-DSB-01, opsional), tren omzet 12 bulan, dan daftar pekerjaan yang menunggu.
  */
 class DashboardController extends Controller
 {
     public function __invoke(Request $request): View
     {
         $today = today();
-        $todayItems = TransactionItem::query()->whereHas('transaction', fn ($q) => $q->whereDate('paid_at', $today));
+        $selectedPeriod = DashboardPeriod::tryFrom((string) $request->query('period')) ?? DashboardPeriod::Today;
+        [$start, $end] = $selectedPeriod->range();
+        [$previousStart, $previousEnd] = $selectedPeriod->previousRange();
 
-        $omzet = (int) Transaction::query()->whereDate('paid_at', $today)->sum('total');
-        $markup = (int) (clone $todayItems)->sum(DB::raw('markup_unit * qty'));
-        $cold = (int) (clone $todayItems)->sum(DB::raw('cold_fee * qty'));
-        $count = Transaction::query()->whereDate('paid_at', $today)->count();
+        $paidInPeriod = fn ($query) => $query->whereBetween('paid_at', [$start, $end]);
+        $periodItems = TransactionItem::query()->whereHas('transaction', $paidInPeriod);
 
-        $topProducts = (clone $todayItems)
+        $omzet = (int) Transaction::query()->tap($paidInPeriod)->sum('total');
+        $markup = (int) (clone $periodItems)->sum(DB::raw('markup_unit * qty'));
+        $cold = (int) (clone $periodItems)->sum(DB::raw('cold_fee * qty'));
+        $count = Transaction::query()->tap($paidInPeriod)->count();
+
+        $topProducts = (clone $periodItems)
             ->select('product_name', 'showcase_name', 'is_cold', DB::raw('sum(qty) as qty'), DB::raw('sum(subtotal) as amount'))
             ->groupBy('product_name', 'showcase_name', 'is_cold')
             ->orderByDesc('qty')
             ->limit(5)
             ->get();
 
-        $week = collect(range(6, 0))->map(function (int $daysAgo) {
-            $date = today()->subDays($daysAgo);
+        $showcaseSales = (clone $periodItems)
+            ->select('showcase_name', DB::raw('sum(qty) as qty'), DB::raw('sum(subtotal) as amount'))
+            ->groupBy('showcase_name')
+            ->orderByDesc('amount')
+            ->get();
+        $itemsSold = (int) $showcaseSales->sum('qty');
+        $previousItemsSold = (int) TransactionItem::query()
+            ->whereHas('transaction', fn ($query) => $query->whereBetween('paid_at', [$previousStart, $previousEnd]))
+            ->sum('qty');
 
-            return ['date' => $date, 'total' => (int) Transaction::query()->whereDate('paid_at', $date)->sum('total')];
+        $months = collect(range(11, 0))->map(function (int $monthsAgo) use ($today) {
+            $month = $today->toImmutable()->startOfMonth()->subMonths($monthsAgo);
+
+            return [
+                'month' => $month,
+                'total' => (int) Transaction::query()->whereBetween('paid_at', [$month, $month->endOfMonth()])->sum('total'),
+            ];
         });
 
         $cashiers = Transaction::query()
             ->with('cashier')
-            ->whereDate('paid_at', $today)
+            ->tap($paidInPeriod)
             ->select('cashier_id', DB::raw('count(*) as trx'), DB::raw('sum(total) as amount'))
             ->groupBy('cashier_id')
             ->get();
@@ -79,12 +98,30 @@ class DashboardController extends Controller
             'cold' => $cold,
             'count' => $count,
             'topProducts' => $topProducts,
-            'week' => $week,
+            'months' => $months,
+            'showcaseSales' => $showcaseSales,
+            'itemsSold' => $itemsSold,
+            'itemsChange' => $previousItemsSold > 0 ? round(($itemsSold - $previousItemsSold) / $previousItemsSold * 100, 1) : null,
+            'selectedPeriod' => $selectedPeriod,
+            'greeting' => $this->greeting(),
             'cashiers' => $cashiers,
             'todos' => $todos,
             'period' => PayoutPeriod::query()->latest('ends_at')->first(),
             'openDays' => ReconciliationDay::query()->where('status', ReconDayStatus::Open)->count(),
             'submitted' => PayoutPeriod::query()->where('status', PayoutPeriodStatus::Submitted)->count(),
         ]);
+    }
+
+    /**
+     * Salam menurut jam WIB.
+     */
+    private function greeting(): string
+    {
+        return match (true) {
+            now()->hour < 11 => 'Selamat pagi',
+            now()->hour < 15 => 'Selamat siang',
+            now()->hour < 18 => 'Selamat sore',
+            default => 'Selamat malam',
+        };
     }
 }
