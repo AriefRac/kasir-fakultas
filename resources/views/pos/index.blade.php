@@ -223,8 +223,8 @@
                             <p class="font-bold text-warning">No. referensi sudah pernah dipakai</p>
                             <p class="mt-1 text-[15px] text-ink-2">Jika memang benar (kebetulan sama), minta Admin mengetik kredensialnya untuk mengizinkan. Tercatat di audit log.</p>
                             <div class="mt-3 grid gap-3 sm:grid-cols-2">
-                                <div><label for="admin-login" class="form-label">Username Admin</label><input id="admin-login" type="text" x-model="adminLogin" @input="clearInvalid('admin-login')" :aria-invalid="invalidField === 'admin-login'" class="form-control" autocomplete="off"></div>
-                                <div><label for="admin-password" class="form-label">Password Admin</label><input id="admin-password" type="password" x-model="adminPassword" @input="clearInvalid('admin-password')" :aria-invalid="invalidField === 'admin-password'" class="form-control" autocomplete="off"></div>
+                                <div><x-label for="admin-login">Username Admin</x-label><input id="admin-login" type="text" x-model="adminLogin" @input="clearInvalid('admin-login')" :aria-invalid="invalidField === 'admin-login'" class="form-control" autocomplete="off"></div>
+                                <div><x-label for="admin-password">Password Admin</x-label><input id="admin-password" type="password" x-model="adminPassword" @input="clearInvalid('admin-password')" :aria-invalid="invalidField === 'admin-password'" class="form-control" autocomplete="off"></div>
                             </div>
                         </div>
 
@@ -258,7 +258,7 @@
                 </div>
             </div>
             <div class="mt-4">
-                <label for="cancel-reason" class="form-label">Alasan pembatalan</label>
+                <x-label for="cancel-reason">Alasan pembatalan</x-label>
                 <textarea id="cancel-reason" x-model="cancelReason" @input="cancelError = ''" rows="3" class="form-control" placeholder="Contoh: pembeli batal membeli sebelum membayar"
                           :aria-invalid="cancelError !== ''" aria-describedby="cancel-reason-error"></textarea>
                 <p id="cancel-reason-error" class="form-error" x-show="cancelError" x-text="cancelError" role="alert"></p>

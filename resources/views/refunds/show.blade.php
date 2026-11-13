@@ -55,9 +55,9 @@
                     <form method="POST" action="{{ route('refunds.pay', $refund) }}" enctype="multipart/form-data" class="space-y-4">
                         @csrf
                         <div>
-                            <label for="proof" class="form-label">Bukti transfer</label>
+                            <x-label for="proof">Bukti transfer</x-label>
                             <input id="proof" type="file" name="proof" accept=".jpg,.jpeg,.png,.pdf" class="form-control pt-2.5" required>
-                            @error('proof')<p class="form-error">{{ $message }}</p>@enderror
+                            <x-input-error name="proof" />
                         </div>
                         <x-button icon="upload">Simpan bukti transfer</x-button>
                     </form>

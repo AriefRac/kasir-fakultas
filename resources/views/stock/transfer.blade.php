@@ -15,20 +15,20 @@
         <x-card title="Pindah" class="flex-[999_1_560px]">
             <div class="grid gap-5">
                 <div>
-                    <label for="from" class="form-label">Dari</label>
+                    <x-label for="from">Dari</x-label>
                     <select id="from" name="from_placement_id" x-model="from" @change="to = ''" class="form-control" required>
                         <option value="">Pilih barang dan showcase asal</option>
                         <template x-for="o in options" :key="o.id"><option :value="o.id" x-text="o.label" :selected="String(o.id) === from"></option></template>
                     </select>
-                    @error('from_placement_id')<p class="form-error">{{ $message }}</p>@enderror
+                    <x-input-error name="from_placement_id" />
                 </div>
                 <div>
-                    <label for="to" class="form-label">Ke</label>
+                    <x-label for="to">Ke</x-label>
                     <select id="to" name="to_placement_id" x-model="to" class="form-control" required :disabled="!from">
                         <option value="">Pilih showcase tujuan</option>
                         <template x-for="o in targets" :key="o.id"><option :value="o.id" x-text="o.label" :selected="String(o.id) === to"></option></template>
                     </select>
-                    @error('to_placement_id')<p class="form-error">{{ $message }}</p>@enderror
+                    <x-input-error name="to_placement_id" />
                 </div>
                 <x-input name="qty" type="number" min="1" label="Qty" required class="max-w-40" />
                 <x-input name="note" label="Catatan (opsional)" />

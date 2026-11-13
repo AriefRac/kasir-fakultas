@@ -77,7 +77,7 @@
                             <x-textarea name="report_address" label="Alamat" :value="$s['report_address']" rows="2" class="sm:col-span-2" />
                             <x-input name="report_signer_name" label="Nama penandatangan (Dosen Pengawas)" :value="$s['report_signer_name']" />
                             <div>
-                                <label for="logo" class="form-label">Logo (opsional)</label>
+                                <x-label for="logo">Logo (opsional)</x-label>
                                 <input id="logo" type="file" name="logo" accept="image/*" class="form-control pt-2.5">
                                 @if ($s['report_logo_path'])<p class="form-hint">Logo sudah diunggah.</p>@endif
                             </div>

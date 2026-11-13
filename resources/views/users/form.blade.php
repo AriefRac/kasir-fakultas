@@ -25,7 +25,7 @@
                                 <label class="choice-card"><input type="radio" name="role" value="{{ $role->value }}" x-model="role" class="size-5 accent-primary"> <span class="font-bold">{{ $role->label() }}</span></label>
                             @endforeach
                         </div>
-                        @error('role')<p class="form-error">{{ $message }}</p>@enderror
+                        <x-input-error name="role" />
                     </fieldset>
                 @else
                     <div class="sm:col-span-2 flex items-center gap-2"><span class="form-label mb-0">Peran:</span> <x-role-chip :user="$user" /></div>

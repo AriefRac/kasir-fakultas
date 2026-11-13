@@ -26,7 +26,7 @@
                     <x-input name="name" label="Nama produk" required class="sm:col-span-2" placeholder="Contoh: Es Teh Botol" />
                     <x-input name="category" label="Kategori (opsional)" placeholder="Makanan, minuman, ..." />
                     <div>
-                        <label for="f-purchase_price" class="form-label">Harga beli per unit</label>
+                        <x-label for="f-purchase_price">Harga beli per unit</x-label>
                         <div class="relative">
                             <span class="pointer-events-none absolute inset-y-0 left-3.5 flex items-center font-bold text-ink-2">Rp</span>
                             <input id="f-purchase_price" type="text" inputmode="numeric" class="form-control pl-11 font-bold" required
@@ -36,7 +36,7 @@
                             <input type="hidden" name="purchase_price" :value="price">
                         </div>
                         <p id="price-hint" class="form-hint">Harga yang disepakati dengan supplier.</p>
-                        @error('purchase_price')<p class="form-error">{{ $message }}</p>@enderror
+                        <x-input-error name="purchase_price" />
                     </div>
                 </div>
             </x-card>
@@ -60,7 +60,7 @@
                             </label>
                         </template>
                     </div>
-                    @error('showcases')<p class="form-error">{{ $message }}</p>@enderror
+                    <x-input-error name="showcases" />
                 </fieldset>
                 <p class="mt-3 text-caption text-ink-3" x-text="checked.length ? checked.length + ' penempatan akan dibuat.' : 'Pilih minimal satu showcase.'"></p>
             </x-card>

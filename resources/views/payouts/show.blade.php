@@ -94,7 +94,7 @@
                                             <x-select name="status" label="Hasil" :options="['paid' => 'Berhasil', 'failed' => 'Gagal']" />
                                             <x-input name="paid_at" type="datetime-local" label="Waktu transfer" :value="now()->format('Y-m-d\TH:i')" />
                                             <x-input name="transfer_fee" label="Biaya transfer" money value="0" hint="Ditanggung pengelola." />
-                                            <div><label class="form-label" for="proof-{{ $payout->id }}">Bukti transfer</label><input id="proof-{{ $payout->id }}" type="file" name="proof" accept=".jpg,.jpeg,.png,.pdf" class="form-control pt-2.5"></div>
+                                            <div><x-label :for="'proof-'.$payout->id">Bukti transfer</x-label><input id="proof-{{ $payout->id }}" type="file" name="proof" accept=".jpg,.jpeg,.png,.pdf" class="form-control pt-2.5"></div>
                                             <div class="sm:col-span-2"><x-button size="sm" icon="upload">Simpan transfer</x-button></div>
                                         </form>
                                     @endif
