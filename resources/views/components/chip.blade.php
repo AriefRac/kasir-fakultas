@@ -13,7 +13,7 @@
     $defaultIcons = ['success' => 'check', 'warning' => 'clock', 'danger' => 'circle-alert'];
     $icon ??= $defaultIcons[$tone] ?? null;
 @endphp
-<span {{ $attributes->merge(['class' => 'inline-flex h-7 items-center gap-1.5 rounded-full px-3 text-caption font-bold whitespace-nowrap '.($tones[$tone] ?? $tones['neutral'])]) }}>
-    @if ($icon)<x-dynamic-component :component="'lucide-'.$icon" class="size-3.5" aria-hidden="true" />@endif
+<span {{ $attributes->merge(['class' => 'inline-flex h-7 items-center gap-1.5 rounded-full px-2.5 text-caption font-semibold whitespace-nowrap '.($tones[$tone] ?? $tones['neutral'])]) }}>
+    @if ($icon)<x-icon :name="$icon" class="size-3.5" />@endif
     {{ $slot }}
 </span>

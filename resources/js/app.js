@@ -35,12 +35,37 @@ Alpine.store('navGuard', {
 Alpine.data('sidebar', () => ({
     collapsed: false,
     mobileOpen: false,
+    menuQuery: '',
+    menuLabels: [],
     init() {
         try {
             this.collapsed = window.localStorage.getItem('sidebar-collapsed') === '1';
         } catch (e) {
             this.collapsed = false;
         }
+        window.addEventListener('keydown', (event) => {
+            if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+                event.preventDefault();
+                this.focusMenuSearch();
+            } else if (event.key === 'Escape' && this.mobileOpen) {
+                this.mobileOpen = false;
+            }
+        });
+    },
+    matchesMenu(label) {
+        const query = this.menuQuery.trim().toLowerCase();
+        return query === '' || label.toLowerCase().includes(query);
+    },
+    get hasMenuMatch() {
+        return this.menuLabels.length === 0 || this.menuLabels.some((label) => this.matchesMenu(label));
+    },
+    focusMenuSearch() {
+        if (window.matchMedia('(max-width: 1023px)').matches) {
+            this.mobileOpen = true;
+        } else if (this.collapsed) {
+            this.toggle();
+        }
+        this.$nextTick(() => this.$refs.menuSearch?.focus());
     },
     toggle() {
         this.collapsed = !this.collapsed;

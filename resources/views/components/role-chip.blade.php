@@ -7,7 +7,7 @@
         default => ['bg-primary-soft text-primary', 'shopping-cart'],
     };
 @endphp
-<span {{ $attributes->merge(['class' => 'inline-flex h-7 items-center gap-1.5 rounded-chip px-2.5 text-caption font-bold whitespace-nowrap '.$classes]) }}>
-    <x-dynamic-component :component="'lucide-'.$icon" class="size-3.5" aria-hidden="true" />
+<span {{ $attributes->merge(['class' => 'inline-flex h-7 items-center gap-1.5 rounded-full px-2.5 text-caption font-semibold whitespace-nowrap '.$classes]) }}>
+    <x-icon :name="$icon" class="size-3.5" />
     {{ $user->roleLabel() }}
 </span>

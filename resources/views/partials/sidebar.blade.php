@@ -1,114 +1,73 @@
 @php
     $user = auth()->user();
-    $pendingApprovals = $user->isDosen() ? app(\App\Services\ApprovalInbox::class)->count() : 0;
-    $groups = match (true) {
-        $user->isAdmin() => [
-            null => [
-                ['Dashboard', 'dashboard', 'layout-dashboard', 'dashboard'],
-            ],
-            'Operasional' => [
-                ['Kasir', 'pos.index', 'shopping-cart', 'pos.*'],
-                ['Transaksi', 'transactions.index', 'receipt-text', 'transactions.*'],
-                ['Rekap kasir', 'cashier-recap', 'users-round', 'cashier-recap'],
-                ['Stok', 'stock.index', 'package', 'stock.*'],
-                ['Rekonsiliasi QRIS', 'recon.index', 'qr-code', 'recon.*'],
-            ],
-            'Keuangan' => [
-                ['Pencairan Jumat', 'payouts.index', 'calendar-days', 'payouts.*'],
-                ['Refund', 'refunds.index', 'undo-2', 'refunds.*'],
-                ['Kelebihan bayar', 'overpayments.index', 'wallet', 'overpayments.*'],
-            ],
-            'Master data' => [
-                ['Produk & penempatan', 'products.index', 'tag', 'products.*|placements.*'],
-                ['Supplier', 'suppliers.index', 'store', 'suppliers.*'],
-                ['Showcase', 'showcases.index', 'map-pin', 'showcases.*'],
-            ],
-            'Sistem' => [
-                ['Pengguna', 'users.index', 'user-cog', 'users.*'],
-                ['Laporan', 'reports.index', 'chart-column', 'reports.*'],
-                ['Audit log', 'audit.index', 'history', 'audit.*'],
-                ['Pengaturan', 'settings.edit', 'sliders-horizontal', 'settings.*'],
-            ],
-        ],
-        $user->isDosen() => [
-            null => [
-                ['Persetujuan', 'approvals.index', 'inbox', 'approvals.*', $pendingApprovals],
-                ['Dashboard', 'dashboard', 'layout-dashboard', 'dashboard'],
-            ],
-            'Pengawasan' => [
-                ['Rekap kasir', 'cashier-recap', 'users-round', 'cashier-recap'],
-                ['Transaksi', 'transactions.index', 'receipt-text', 'transactions.*'],
-                ['Stok', 'stock.index', 'package', 'stock.*'],
-                ['Rekonsiliasi QRIS', 'recon.index', 'qr-code', 'recon.*'],
-                ['Pencairan Jumat', 'payouts.index', 'calendar-days', 'payouts.*'],
-                ['Refund', 'refunds.index', 'undo-2', 'refunds.*'],
-            ],
-            'Master data' => [
-                ['Produk & penempatan', 'products.index', 'tag', 'products.*|placements.*'],
-                ['Supplier', 'suppliers.index', 'store', 'suppliers.*'],
-                ['Showcase', 'showcases.index', 'map-pin', 'showcases.*'],
-            ],
-            'Sistem' => [
-                ['Laporan', 'reports.index', 'chart-column', 'reports.*'],
-                ['Audit log', 'audit.index', 'history', 'audit.*'],
-                ['Pengaturan', 'settings.edit', 'sliders-horizontal', 'settings.*'],
-            ],
-        ],
-        default => [
-            null => [
-                ['Kasir', 'pos.index', 'shopping-cart', 'pos.*'],
-                ['Riwayat transaksi', 'transactions.index', 'receipt-text', 'transactions.*'],
-                ['Stok', 'stock.index', 'package', 'stock.*'],
-                ['Laporan', 'reports.index', 'chart-column', 'reports.*'],
-            ],
-        ],
-    };
-    $panel = match (true) { $user->isAdmin() => 'Panel admin', $user->isDosen() => 'Panel dosen pengawas', default => 'Panel kasir' };
+    $role = match (true) { $user->isAdmin() => 'admin', $user->isDosen() => 'dosen', default => 'kasir' };
+    $badges = [
+        'approvals' => $pendingApprovals ?? 0,
+    ];
+    $groups = config("navigation.{$role}", []);
+    $panel = match ($role) { 'admin' => 'Panel admin', 'dosen' => 'Panel dosen pengawas', default => 'Panel kasir' };
 @endphp
 
-{{-- Latar gelap untuk drawer HP --}}
-<div x-show="mobileOpen" x-cloak x-transition.opacity.duration.150ms class="fixed inset-0 z-40 bg-overlay lg:hidden" @click="mobileOpen = false"></div>
+{{-- Latar gelap drawer HP: klik untuk menutup --}}
+<div x-show="mobileOpen" x-cloak x-transition.opacity.duration.150ms class="fixed inset-0 z-40 bg-overlay lg:hidden" @click="mobileOpen = false" aria-hidden="true"></div>
 
-<aside class="on-dark fixed inset-y-0 left-0 z-50 flex w-66 shrink-0 -translate-x-full flex-col bg-sidebar px-4 py-5 transition-transform duration-150 lg:sticky lg:top-0 lg:h-screen lg:translate-x-0"
+<aside id="sidebar" class="fixed inset-y-0 left-0 z-50 flex w-64 shrink-0 -translate-x-full flex-col bg-surface px-4 py-5 shadow-pop transition-[transform,width] duration-150 lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 lg:shadow-none"
        :class="{ 'translate-x-0': mobileOpen, 'lg:w-[76px] lg:px-3': collapsed }"
        aria-label="Navigasi utama">
-    <div class="flex items-start justify-between gap-2" :class="collapsed && 'lg:justify-center'">
-        <div :class="collapsed && 'lg:hidden'">
-            <div class="font-display text-[18px] font-extrabold tracking-[0.01em] text-white uppercase">Inkubasi FST</div>
-            <div class="mt-1 text-caption text-sidebar-muted">{{ $panel }}</div>
-        </div>
-        <button type="button" class="hidden size-10 shrink-0 items-center justify-center rounded-control border border-sidebar-line text-sidebar-text lg:flex" @click="toggle()" :aria-label="collapsed ? 'Lebarkan sidebar' : 'Kecilkan sidebar'">
-            <x-lucide-chevrons-left class="size-5" aria-hidden="true" x-show="!collapsed" />
-            <x-lucide-chevrons-right class="size-5" aria-hidden="true" x-show="collapsed" x-cloak />
+    <div class="flex items-center justify-between gap-2" :class="collapsed && 'lg:flex-col'">
+        <a href="{{ route('home') }}" class="flex min-w-0 items-center gap-2.5 rounded-control" @click="$store.navGuard.intercept($event)">
+            <span class="flex size-10 shrink-0 items-center justify-center rounded-[12px] bg-linear-to-br from-brand-400 to-brand-600 text-white">
+                <x-icon name="store" class="size-5" />
+            </span>
+            <span class="min-w-0" :class="collapsed && 'lg:sr-only'">
+                <span class="block truncate text-[19px] leading-tight font-extrabold tracking-[-0.01em] text-ink">Inkubasi FST</span>
+                <span class="block truncate text-[12px] text-ink-3">{{ $panel }}</span>
+            </span>
+        </a>
+        <button type="button" class="hidden size-9 shrink-0 items-center justify-center rounded-control text-ink-3 hover:bg-page hover:text-ink lg:flex" @click="toggle()" :aria-label="collapsed ? 'Lebarkan sidebar' : 'Kecilkan sidebar'" :aria-expanded="!collapsed" aria-controls="sidebar">
+            <x-icon name="chevrons-left" class="size-5" x-show="!collapsed" />
+            <x-icon name="chevrons-right" class="size-5" x-show="collapsed" x-cloak />
         </button>
-        <button type="button" class="flex size-10 items-center justify-center rounded-control border border-sidebar-line text-sidebar-text lg:hidden" @click="mobileOpen = false" aria-label="Tutup menu">
-            <x-lucide-x class="size-5" aria-hidden="true" />
+        <button type="button" class="flex size-9 items-center justify-center rounded-control text-ink-3 hover:bg-page lg:hidden" @click="mobileOpen = false" aria-label="Tutup menu">
+            <x-icon name="x" class="size-5" />
         </button>
     </div>
 
-    <nav aria-label="Menu" class="mt-6 flex-1 space-y-5 overflow-y-auto">
+    {{-- Cari menu (filter di sisi klien, Ctrl/⌘ K) --}}
+    <div class="relative mt-5" :class="collapsed && 'lg:hidden'">
+        <label for="menu-search" class="sr-only">Cari menu</label>
+        <x-icon name="search" class="pointer-events-none absolute top-1/2 left-3 size-[18px] -translate-y-1/2 text-ink-3" />
+        <input id="menu-search" x-ref="menuSearch" type="search" x-model="menuQuery" autocomplete="off" placeholder="Cari menu"
+               @keydown.escape.stop="menuQuery = ''; $el.blur()"
+               class="h-11 w-full rounded-control border border-line-chip bg-surface pr-14 pl-10 text-[15px] text-ink placeholder:text-ink-3 focus:border-primary focus:ring-4 focus:ring-primary/15 focus:outline-none">
+        <kbd class="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 rounded-md bg-page px-1.5 py-0.5 font-sans text-[12px] font-semibold text-ink-3" aria-hidden="true">⌘K</kbd>
+    </div>
+
+    <nav aria-label="Menu" class="-mx-1 mt-4 flex-1 overflow-y-auto px-1" x-init="menuLabels = @js(collect($groups)->flatten(1)->pluck('label')->values())">
         @foreach ($groups as $label => $items)
-            <div>
-                @if ($label)
-                    <div class="mb-2 px-3 text-[12px] font-bold tracking-[0.04em] text-sidebar-label uppercase" :class="collapsed && 'lg:sr-only'">{{ $label }}</div>
-                @endif
+            <div @class(['pt-4 mt-4 border-t border-line' => ! $loop->first])
+                 x-show="@js(array_column($items, 'label')).some(l => matchesMenu(l))">
+                <div class="mb-2 px-3 text-[13px] font-medium text-ink-3" :class="collapsed && 'lg:sr-only'">{{ $label !== '' ? $label : 'Menu' }}</div>
                 <ul class="space-y-1">
                     @foreach ($items as $item)
-                        @php [$text, $route, $icon, $pattern] = $item; $badge = $item[4] ?? 0; $active = request()->routeIs(...explode('|', $pattern)); @endphp
-                        <li>
-                            <a href="{{ route($route) }}" @click="$store.navGuard.intercept($event)"
+                        @php
+                            $active = request()->routeIs(...explode('|', $item['active']));
+                            $badge = isset($item['badge']) ? ($badges[$item['badge']] ?? 0) : 0;
+                        @endphp
+                        <li x-show="matchesMenu(@js($item['label']))">
+                            <a href="{{ route($item['route']) }}" @click="$store.navGuard.intercept($event)"
                                @if ($active) aria-current="page" @endif
-                               title="{{ $text }}"
+                               title="{{ $item['label'] }}"
                                @class([
-                                   'flex h-11 items-center gap-3 rounded-control px-3 text-label',
-                                   'bg-white font-bold text-sidebar' => $active,
-                                   'font-semibold text-sidebar-text hover:bg-sidebar-line/40' => ! $active,
+                                   'group flex h-11 items-center gap-3 rounded-control px-3 text-[15px] transition-colors duration-150',
+                                   'bg-page font-semibold text-ink' => $active,
+                                   'font-medium text-ink-2 hover:bg-page hover:text-ink' => ! $active,
                                ])
                                :class="collapsed && 'lg:justify-center lg:px-0'">
-                                <x-dynamic-component :component="'lucide-'.$icon" class="size-5 shrink-0" aria-hidden="true" />
-                                <span class="truncate" :class="collapsed && 'lg:sr-only'">{{ $text }}</span>
+                                <x-icon :name="$item['icon']" @class(['size-5 shrink-0', 'text-primary' => $active, 'text-ink-3 group-hover:text-ink-2' => ! $active]) />
+                                <span class="truncate" :class="collapsed && 'lg:sr-only'">{{ $item['label'] }}</span>
                                 @if ($badge > 0)
-                                    <span class="ml-auto inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-warning-soft px-2 text-caption font-bold text-warning" :class="collapsed && 'lg:hidden'">{{ $badge }}<span class="sr-only"> menunggu</span></span>
+                                    <span class="ml-auto inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-neutral-soft px-2 text-[12px] font-semibold text-ink-2" :class="collapsed && 'lg:hidden'">{{ $badge }}<span class="sr-only"> menunggu</span></span>
                                 @endif
                             </a>
                         </li>
@@ -116,27 +75,6 @@
                 </ul>
             </div>
         @endforeach
+        <p x-show="!hasMenuMatch" x-cloak class="px-3 py-6 text-center text-caption text-ink-3">Menu tidak ditemukan.</p>
     </nav>
-
-    <div x-data="{ menu: false }" class="relative mt-4 border-t border-sidebar-line pt-4">
-        <button type="button" class="flex h-[52px] w-full items-center gap-3 rounded-control px-1 text-left" @click="menu = !menu" :aria-expanded="menu" aria-haspopup="true">
-            <span class="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary text-[15px] font-bold text-white">{{ $user->initials() }}</span>
-            <span class="min-w-0" :class="collapsed && 'lg:hidden'">
-                <span class="block truncate text-[15px] font-semibold text-white">{{ $user->name }}</span>
-                <span class="block truncate text-caption text-sidebar-muted">{{ $user->roleLabel() }}</span>
-            </span>
-        </button>
-        <div x-show="menu" x-cloak x-transition.duration.150ms @click.outside="menu = false"
-             class="absolute bottom-16 left-0 z-10 w-56 rounded-control border border-line bg-surface p-2 shadow-lg" role="menu">
-            <a href="{{ route('password.edit') }}" class="flex h-10 items-center gap-2 rounded-control px-3 text-[15px] font-semibold text-ink hover:bg-page" role="menuitem" @click="$store.navGuard.intercept($event)">
-                <x-lucide-key-round class="size-[18px]" aria-hidden="true" /> Ganti password
-            </a>
-            <form method="POST" action="{{ route('logout') }}">
-                @csrf
-                <button type="submit" class="flex h-10 w-full items-center gap-2 rounded-control px-3 text-[15px] font-semibold text-danger hover:bg-danger-tint" role="menuitem" @click="$store.navGuard.intercept($event)">
-                    <x-lucide-log-out class="size-[18px]" aria-hidden="true" /> Keluar
-                </button>
-            </form>
-        </div>
-    </div>
 </aside>

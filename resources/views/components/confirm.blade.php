@@ -23,7 +23,7 @@
 
     <template x-teleport="body">
         <div x-show="open" x-cloak class="fixed inset-0 z-[70] flex items-center justify-center bg-overlay p-4" role="dialog" aria-modal="true" aria-labelledby="{{ $dialogId }}-title" @keydown.escape.window="open = false">
-            <div x-show="open" x-transition.duration.150ms x-trap.noscroll="open" @click.outside="open = false" class="w-full max-w-[440px] rounded-panel bg-surface p-6 shadow-xl">
+            <div x-show="open" x-transition.duration.150ms x-trap.noscroll="open" @click.outside="open = false" class="w-full max-w-[440px] rounded-panel bg-surface p-6 shadow-pop">
                 <form method="POST" action="{{ $action }}" enctype="multipart/form-data">
                     @csrf
                     @if (strtoupper($method) !== 'POST') @method($method) @endif
@@ -32,10 +32,10 @@
                     @endforeach
                     <div class="flex items-start gap-3">
                         <span @class(['flex size-10 shrink-0 items-center justify-center rounded-control', 'bg-danger-soft text-danger' => $variant === 'danger', 'bg-primary-soft text-primary' => $variant !== 'danger'])>
-                            @if ($variant === 'danger')<x-lucide-triangle-alert class="size-5" aria-hidden="true" />@else<x-lucide-info class="size-5" aria-hidden="true" />@endif
+                            @if ($variant === 'danger')<x-icon name="triangle-alert" class="size-5" />@else<x-icon name="info" class="size-5" />@endif
                         </span>
                         <div class="min-w-0 flex-1">
-                            <h2 id="{{ $dialogId }}-title" class="text-[18px] font-extrabold">{{ $title }}</h2>
+                            <h2 id="{{ $dialogId }}-title" class="text-[18px] font-bold">{{ $title }}</h2>
                             <div class="mt-1 text-[15px] text-ink-2">{{ $slot }}</div>
                         </div>
                     </div>

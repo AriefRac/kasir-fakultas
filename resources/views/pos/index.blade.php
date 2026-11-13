@@ -1,5 +1,5 @@
 <x-layouts.app title="Kasir" :bleed="true">
-<div x-data="pos(@js($config))" class="flex min-h-[calc(100dvh-56px)] flex-col lg:h-dvh lg:min-h-0 lg:flex-row">
+<div x-data="pos(@js($config))" class="flex min-h-[calc(100dvh-7rem)] flex-col overflow-hidden rounded-card bg-surface shadow-soft lg:h-full lg:min-h-0 lg:flex-row">
 
     {{-- Grid produk --}}
     <section class="min-w-0 flex-1 overflow-y-auto px-4 py-6 sm:px-6 lg:px-8" aria-labelledby="pos-title">

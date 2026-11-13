@@ -1,118 +1,79 @@
-# Design System: Inkubasi FST (tema B)
+# Design System: Inkubasi FST (tema C)
 
-Acuan visual untuk membangun antarmuka Inkubasi FST (aplikasi kasir titip jual fakultas). Dokumen ini adalah versi teks dari artboard **Panduan desain** di kanvas desain. Jika keduanya berbeda, yang berlaku adalah dokumen dengan tanggal terbaru, dan perbedaannya perlu dicatat.
+Acuan visual untuk membangun antarmuka Inkubasi FST (aplikasi kasir titip jual fakultas). Mulai versi 2.0, acuan visualnya adalah screenshot dashboard terang (sidebar putih, banner ungu, kartu putih di atas kontainer abu muda) yang diterapkan ke semua layar. Sumber kebenaran token adalah `resources/css/app.css` (`@theme`); dokumen ini menjelaskan cara memakainya.
 
 | | |
 |---|---|
-| **Versi** | 1.3 (tema B) |
-| **Tanggal** | 8 November 2026 |
+| **Versi** | 2.0 (tema C) |
+| **Tanggal** | 13 November 2026 |
 | **PRD acuan** | `docs/PRD.md` v1.9 |
-| **Stack** | Laravel monolit (Blade), MySQL, DomPDF untuk PDF; Tailwind CSS lewat Vite, Alpine.js, ikon Lucide (PRD bagian 10) |
+| **Stack** | Laravel monolit (Blade), MySQL, DomPDF untuk PDF; Tailwind CSS v4 lewat Vite, Alpine.js, ikon Lucide (PRD bagian 10) |
 | **Peta layar** | `docs/design-map.md` (SCR-ID ↔ FR ↔ artboard) |
-| **File desain** | [Kanvas desain](https://claude.ai/artifact/4r7WmS9vXMpi9cueuAbYZs). Artboard "Panduan desain" berisi contoh visual dokumen ini |
-| **Perangkat target** | Laptop, lebar desain 1440px (minimal layak 1280px). Belum ada desain mobile |
+| **File desain** | [Kanvas desain](https://claude.ai/artifact/4r7WmS9vXMpi9cueuAbYZs) masih memakai tema B. Jika berbeda dengan dokumen ini, yang berlaku dokumen ini |
+| **Perangkat target** | Laptop 1280–1440px, tetap layak di HP 390px (sidebar jadi drawer) |
 
 ## 1. Prinsip
 
-1. **Tiga lapis.** Latar halaman berwarna hangat, isi halaman ada di kartu putih, dan navigasi ada di sidebar plum gelap.
-2. **Warna punya tugas tetap.** Ungu untuk aksi, teal untuk data dan uang, dan hijau/kuning/merah/biru hanya untuk status atau label dingin.
+1. **Tiga lapis.** Badan halaman putih dengan sidebar putih, isi halaman di kontainer abu muda (`page`, radius 28), dan setiap blok isi berupa kartu putih.
+2. **Warna punya tugas tetap.** Ungu brand untuk aksi, item aktif, dan sorotan data. Hijau/kuning/merah/biru hanya untuk status atau label dingin. Teal tetap untuk peran Dosen dan progres pencairan.
 3. **Tidak mengandalkan warna saja.** Status selalu ditulis dengan teks, dan jika perlu ditambah ikon.
-4. **Flat.** Tanpa gradient, tanpa bayangan tebal, tanpa garis tebal di sisi kiri kartu.
-5. **Kasir dulu.** Kontrol kasir berukuran besar (44–60px), angka besar, dan setiap layar hanya punya satu aksi utama.
+4. **Lembut.** Bayangan sangat tipis (`shadow-soft`), tanpa garis kartu. Gradient hanya untuk kotak ikon stat card, avatar, dan logo. `backdrop-blur` hanya di topbar.
+5. **Kasir dulu.** Kontrol kasir tetap besar (44–60px), angka besar, dan setiap layar hanya punya satu aksi utama.
 
 ## 2. Token warna
 
-Salin blok ini apa adanya ke CSS global. Jangan menulis kode hex langsung di komponen.
+Token ada di `resources/css/app.css` dalam blok `@theme`. Palet bawaan Tailwind dimatikan (`--color-*: initial`), dan test `FoundationTest` menolak kode hex maupun nama palet bawaan (`purple-600` dan sejenisnya) di view. Jangan menulis hex langsung di komponen.
 
-```css
-:root {
-  /* permukaan */
-  --bg-page: #F7F6F3;        /* latar halaman, header tabel, baris info */
-  --bg-surface: #FFFFFF;     /* kartu, tabel, panel, modal, input */
-  --line: #E6E2DA;           /* garis kartu, pemisah baris, tombol nonaktif */
+| Grup | Token (kelas Tailwind) | Nilai |
+|---|---|---|
+| Brand | `brand-50` … `brand-900` | `brand-500` = `#5B50F0` (dari screenshot), `brand-600` = `#4F44E2` |
+| Aksen semantik | `primary`, `primary-hover`, `primary-soft`, `primary-line` | alias `brand-500`, `brand-600`, `brand-50`, `brand-200` |
+| Permukaan | `surface` · `page` · `line` | `#FFFFFF` · `#F5F5F6` · `#ECECEF` |
+| Teks | `ink` · `ink-2` · `ink-3` | `#17171C` · `#46464F` · `#66666F` |
+| Garis kontrol | `line-input` · `line-chip` | `#8E8E99` (input, ≥ 3:1) · `#D6D6DC` (tombol sekunder, kotak cari) |
+| Netral | `neutral-soft` | `#F0F0F2` |
+| Gradient ikon | `violet-light/deep`, `green-light/deep`, `rose-light/deep`, `sky-light/deep`, `amber-light/deep` | hanya untuk kotak ikon stat card / KPI |
+| Status | `success`, `warning`, `danger`, `cold` + `-soft` (dan `-line`, `danger-tint`) | sama seperti tema B |
+| Teal | `teal`, `teal-soft` | `#0F766E`, `#E1F3F1` |
+| Wordmark | `sidebar` | alias `brand-900` |
 
-  /* sidebar */
-  --sidebar-bg: #2A1E47;
-  --sidebar-line: #4A3D6B;
-  --sidebar-text: #C9C0DD;   /* item menu tidak aktif, ikon tombol */
-  --sidebar-label: #9F95B8;  /* judul grup menu */
-  --sidebar-muted: #B3A9C9;  /* "Panel admin", nama peran */
-  --sidebar-active-bg: #FFFFFF;
-  --sidebar-active-text: #2A1E47;
-
-  /* aksen */
-  --primary: #5B2BC4;        /* tombol utama, link, fokus */
-  --primary-hover: #4A20A6;
-  --primary-soft: #F3EEFE;   /* item terpilih di konten, tombol ungu muda */
-  --primary-line: #DDD1FA;   /* garis kotak info dan tombol ungu muda */
-  --teal: #0F766E;           /* grafik, progres pencairan, ikon uang, peran Dosen */
-  --teal-soft: #E1F3F1;
-
-  /* teks & netral */
-  --text: #1D1828;
-  --text-2: #4A4458;
-  --text-3: #686277;         /* keterangan, minimal 13px */
-  --line-input: #8F889C;     /* garis input & tombol sekunder, jangan untuk teks */
-  --line-chip: #CBC6D4;
-  --neutral-soft: #F1F0F4;   /* placeholder foto, chip nonaktif */
-
-  /* status (khusus status) */
-  --success: #12784A;  --success-soft: #E7F6EE;
-  --warning: #8A5300;  --warning-soft: #FFF3D6;  --warning-line: #F2D49A;
-  --danger:  #B3261E;  --danger-soft:  #FDECEA;  --danger-line:  #E8B4AF;  --danger-tint: #FEF5F4;
-  --cold:    #0B5CAD;  --cold-soft:    #E8F1FB;  /* label "Dingin" */
-}
-```
+Radius: `rounded-chip` 999 · `rounded-control` 12 · `rounded-card` 20 · `rounded-panel` 24 · `rounded-login` / `rounded-shell` 28. Bayangan: `shadow-soft` (kartu, tombol), `shadow-pop` (popup, modal, drawer).
 
 ### Kontras yang sudah dicek (WCAG 2.1 AA)
 
 | Pasangan | Rasio | Syarat |
 |---|--:|---|
-| `--text` di putih | 17,3:1 | teks |
-| `--text-2` di putih / di `--bg-page` | 9,3 / 8,6:1 | teks |
-| `--text-3` di putih | 5,8:1 | teks ≥ 13px |
-| `--primary` di putih, putih di `--primary` | 8,1:1 | teks & tombol |
-| `--teal` di putih | 5,5:1 | teks, grafik |
-| `--teal` di `--teal-soft` | 4,8:1 | chip, ikon |
-| `--sidebar-text` di `--sidebar-bg` | 8,8:1 | teks menu |
-| `--sidebar-label` di `--sidebar-bg` | 5,4:1 | teks 12px bold |
-| `--sidebar-muted` di `--sidebar-bg` | 6,9:1 | teks 13px |
-| `--sidebar-active-text` di putih | 15,3:1 | menu aktif |
-| `--line-input` di putih | 3,4:1 | komponen (≥ 3:1), **bukan teks** |
-| Status: hijau / kuning / merah / biru di latar mudanya | 4,9 / 5,7 / 5,7 / 5,9:1 | chip |
+| `ink` di putih / di `page` | 17,9 / 16,4:1 | teks |
+| `ink-2` di putih / di `page` | 9,3 / 8,6:1 | teks |
+| `ink-3` di putih / di `page` | 5,7 / 5,2:1 | teks ≥ 13px |
+| Putih di `primary` (tombol) | 5,4:1 | teks |
+| Putih di banner `brand-600` | 6,4:1 | judul & subjudul banner |
+| Putih di wadah stat card (`brand-600` + putih 15%) | 4,7:1 | label stat card |
+| `primary` di putih / di `page` | 5,4 / 5,0:1 | link, ikon menu aktif |
+| `line-input` di putih | 3,2:1 | garis input, **bukan teks** |
+| Status: hijau / kuning / merah / biru di latar mudanya | ≥ 4,9:1 | chip |
 
-Pasangan yang **tidak boleh** dipakai: ungu di atas sidebar (1,9:1), teks putih di `--teal-soft`, dan `--line-input` untuk teks.
+Pasangan yang **tidak boleh** dipakai: teks putih di atas `brand-400` atau lebih terang, dan label putih di wadah `bg-white/15` di atas `brand-500` (4,1:1, banner wajib `brand-600`), teks putih di `teal-soft`, dan `line-input` untuk teks.
 
 ## 3. Huruf
 
-```html
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Unbounded:wght@800&display=swap">
-```
-
-```css
-body { font-family: 'Plus Jakarta Sans', system-ui, 'Segoe UI', sans-serif; font-variant-numeric: tabular-nums; color: var(--text); background: var(--bg-page); }
-.wordmark { font-family: 'Unbounded', 'Plus Jakarta Sans', sans-serif; font-weight: 800; letter-spacing: 0.01em; text-transform: uppercase; }
-```
+Plus Jakarta Sans di-*self-host* (tanpa CDN): `public/fonts/plus-jakarta-sans-latin(-ext)-wght-normal.woff2`, satu file variable untuk bobot 200–800, lisensi OFL di `public/fonts/OFL.txt`. `@font-face` ada di `app.css`, dan layout mem-*preload* file latin. Unbounded tidak dipakai lagi; `font-display` sekarang menunjuk ke Plus Jakarta Sans.
 
 | Peran | Ukuran / tebal | Contoh |
 |---|---|---|
 | Nominal di modal pembayaran | 64 / 800 | Rp16.600 |
-| Judul status besar | 36 / 800 | Pembayaran diterima |
-| Total keranjang | 36 / 800 | Rp16.600 |
-| Judul halaman (H1) | 30 / 800, letter-spacing −0.01em | Ringkasan hari ini |
-| Angka KPI | 28 / 800 | Rp320.300 |
-| Judul kartu (H2) | 18–20 / 800 | Rincian harga jual |
-| Teks isi, input | 16 / 400 | |
-| Label, item menu, tombol | 15 / 600–700 | Username atau email |
-| Keterangan, chip, header tabel | 13 / 400–700 | **minimum untuk semua teks** |
-| Judul grup menu | 12 / 700 kapital, letter-spacing 0.04em | MASTER DATA |
+| Angka besar dashboard | 44–52 / 700, desimal/sen lebih pucat (`ink-3`) | Rp8.435.000 |
+| Salam banner | 28–32 / 600, putih | Selamat pagi, Rina ✨ |
+| Judul halaman (H1) | 24–28 / 700, letter-spacing −0.02em | Ringkasan hari ini |
+| Judul topbar | 18–20 / 700 | Dashboard |
+| Angka KPI / stat card | 22–26 / 700 | Rp320.300 |
+| Judul kartu (H2) | 18 / 700 | Rincian harga jual |
+| Teks isi, input | 15–16 / 400 | |
+| Label, item menu, tombol | 14–15 / 500–600 | Username atau email |
+| Keterangan, chip, header tabel | 13 / 400–600 | **minimum untuk teks** (kecuali kbd/badge 12px) |
+| Judul grup menu | 13 / 500, `ink-3`, tanpa kapital | Master data |
 
-**Wordmark Inkubasi FST** memakai Unbounded 800 dan selalu tanpa ikon logo:
-
-- di sidebar: 18px, warna putih;
-- di halaman login: 28px, warna `--sidebar-bg`.
-
-Unbounded tidak dipakai untuk teks lain.
+**Wordmark Inkubasi FST:** Plus Jakarta Sans 800. Di sidebar 19px `ink` di samping kotak logo gradient ungu dengan ikon `store` (generik, bukan logo merek); di halaman login 28px.
 
 ### Format angka dan teks
 
@@ -127,24 +88,31 @@ Unbounded tidak dipakai untuk teks lain.
 
 | Bagian | Nilai |
 |---|---|
-| Sidebar | Lebar 264px; versi kecil 76px (hanya ikon); padding 20px 16px |
-| Area konten | `flex: 1`, padding 32px 40px 48px, jarak antar-blok 24px |
-| Grid kartu | `repeat(auto-fit, minmax(min(220px, 100%), 1fr))` untuk KPI, `minmax(420px, 1fr)` untuk kartu besar, gap 16px |
-| Form | Kolom utama `flex: 999 1 560px` dan kolom samping `flex: 1 1 300px` (ringkasan harga, aksi bahaya) |
-| Layar kasir | Sidebar, lalu grid produk (`minmax(176px, 1fr)`, gap 16px), lalu panel keranjang 400px (putih, garis kiri) |
-| Radius | 6 chip/label · 10 kontrol · 12 kartu kecil · 14 kartu/tabel · 16 panel/modal · 20 kartu login · 999 pil |
-| Jarak | Kelipatan 4: 4, 8, 12, 16, 24, 32, 40 |
+| Badan halaman | `bg-surface` (putih) |
+| Sidebar | `w-64` (256px) putih, padding 20px 16px; versi kecil 76px (hanya ikon); di bawah `lg` jadi drawer + overlay |
+| Kontainer isi | `bg-page rounded-shell` (28px), jarak 12px dari tepi layar (`lg:py-3 lg:pr-3`), padding 12–20px. Di HP tanpa radius |
+| Topbar | kartu `rounded-2xl bg-surface/85 backdrop-blur-md shadow-soft`, tinggi 64px, *sticky* |
+| Grid kartu | `repeat(auto-fit, minmax(min(220px, 100%), 1fr))` untuk KPI, `minmax(420px, 1fr)` untuk kartu besar, gap 16–24px |
+| Form | Kolom utama `flex: 999 1 560px` dan kolom samping `flex: 1 1 300px` |
+| Layar kasir | Mengisi kontainer (`bleed`): grid produk + panel keranjang 400px, keduanya di dalam satu kartu putih |
+| Jarak | Kelipatan 4: 4, 8, 12, 16, 20, 24, 32 |
 
 ### Sidebar
 
-- Latar `--sidebar-bg`. Bagian atasnya berisi wordmark dan teks "Panel admin" atau "Panel kasir", plus tombol kecilkan (40×40, garis `--sidebar-line`).
-- Item menu: tinggi 44px, radius 10, ikon 20px, teks 15/600 `--sidebar-text`.
-- Item aktif: latar putih, teks `--sidebar-active-text` 15/700, `aria-current="page"`.
-- Judul grup memakai gaya grup menu 12/700 kapital, warna `--sidebar-label`.
-- Profil ada di bawah (tombol 52px, avatar 40px ungu dengan inisial putih). Menu profil berupa popup putih yang berisi "Keluar" berwarna merah.
-- Fokus keyboard: ring putih untuk elemen di atas sidebar, ring ungu untuk elemen di popup putih.
-- Menu admin: Dashboard · Operasional (Transaksi, Rekap kasir, Stok, Rekonsiliasi QRIS) · Keuangan (Pencairan Jumat, Refund) · Master data (Produk & penempatan, Supplier, Showcase) · Sistem (Pengguna, Laporan, Audit log, Pengaturan).
-- Menu kasir: Kasir, Riwayat transaksi, Stok.
+- Menu dibangun dari `config/navigation.php` (satu array per peran: admin, dosen, kasir). Tambah atau ubah menu di sana, bukan di Blade.
+- Atas: kotak logo 40px gradient ungu + wordmark + "Panel admin/dosen/kasir", tombol kecilkan (desktop) atau tutup (HP).
+- Kotak "Cari menu" dengan petunjuk ⌘K: memfilter item menu di browser. `Ctrl/⌘ K` memfokuskannya dari mana saja; `Esc` mengosongkan.
+- Judul grup 13/500 `ink-3` ("Menu" untuk grup tanpa judul), grup dipisah garis `line`.
+- Item: tinggi 44px, radius 12, ikon 20px `ink-3`, teks 15/500 `ink-2`. Aktif: latar `page`, teks 15/600 `ink`, ikon `primary`, `aria-current="page"`.
+- Badge angka: pil `neutral-soft` 12/600 (mis. jumlah persetujuan menunggu untuk Dosen).
+- HP: drawer ditutup dengan tombol X, klik overlay, atau `Esc`.
+
+### Topbar
+
+- Kiri: tombol menu (HP) dan judul halaman (dari prop `title` layout).
+- Kotak cari berbentuk pil `bg-page`: mencari no. transaksi / no. referensi (GET ke `transactions.index?q=`). Di HP diganti tombol ikon ke halaman transaksi.
+- Grup tombol ikon dalam pil bergaris: Bantuan (popover pintasan keyboard) dan lonceng persetujuan (khusus Dosen, titik merah jika ada yang menunggu).
+- Chip pengguna: avatar inisial gradient, nama, peran, dan menu Ganti password / Keluar.
 
 ## 5. Komponen
 
@@ -160,13 +128,13 @@ Unbounded tidak dipakai untuk teks lain.
 | Teks | transparan, teks `--primary` | Ubah, Cetak label di tabel |
 | Nonaktif | latar `--line`, teks `--text-3`, `cursor: not-allowed` | selalu disertai alasan tertulis di dekatnya (`aria-describedby`) |
 
-Tinggi tombol: 40 (aksi tabel, tombol ikon) · 44 (menu, kontrol kasir) · 48 (standar) · 52 (form utama) · 56–60 (aksi kasir: Bayar, Transaksi baru). Radius 10–12, teks 15–17/700, dan ikon 18px di kiri teks.
+Tinggi tombol (`size`): 36 `sm` (aksi tabel) · 44 `md` (standar, kontrol kasir) · 48 `lg` (form utama) · 56 `xl` (aksi kasir: Bayar, Transaksi baru). Radius 12, teks 14–17/600, ikon 18px di kiri teks. Varian tambahan: **ghost** (transparan, teks `ink-2`, hover `page`) untuk aksi sekunder ringan.
 
 ### Input
 
 - Label 15/600 selalu di atas input dan tersambung lewat `for` / `id`. Placeholder tidak menggantikan label.
-- Input, select, dan textarea: tinggi 48px, padding 0 14px, teks 16px, garis `--line-input`, radius 10, latar putih.
-- Fokus: `outline: 2px solid var(--primary); outline-offset: 1px`.
+- Input, select, dan textarea (`.form-control`): tinggi 44px, padding 0 14px, teks 16px, garis `line-input`, radius 12, latar putih.
+- Fokus: garis `primary` + cincin `ring-4 ring-primary/15`.
 - Error: garis 2px `--danger`, lalu pesan 13/600 merah di bawah input yang dihubungkan dengan `aria-describedby`.
 - Input rupiah: prefiks "Rp" di dalam kotak, `inputmode="numeric"`, nilai bold.
 - Pilihan bergaya kartu (radio/checkbox), misalnya pilih showcase dan pemisah CSV: `label` minimal 64px, garis `--line-chip`. Saat terpilih: garis 1px `--primary` + `box-shadow: inset 0 0 0 1px var(--primary)`, latar `--primary-soft`.
@@ -193,26 +161,21 @@ Teal **tidak boleh** dipakai untuk chip status. Hijau dan teal hampir sama teran
 
 ### Kartu, tabel, dan kotak info
 
-- **Kartu:** latar putih, garis 1px `--line`, radius 14–16, padding 20–24. Judul kartu 18/800. Kartu tidak diberi bayangan; bayangan hanya untuk modal, popup, dan struk.
-- **Kartu KPI:**
-  - ikon 48×48 radius 12 (Omzet: `--primary` penuh dengan ikon putih; uang/markup: `--teal-soft` dengan ikon `--teal`; lainnya: `--primary-soft` atau `--neutral-soft`);
-  - di sebelah ikon: label 14px `--text-2`, angka 28/800, keterangan 13px.
-- **Tabel:**
-  - dibungkus kartu putih radius 14 dengan `overflow-x: auto`;
-  - header 13/700 `--text-2` di atas `--bg-page`, `th scope="col"`;
-  - sel padding 12px 16px, pemisah 1px `--line`;
-  - angka rata kanan dan bold untuk rupiah; aksi baris berupa tombol teks 40px.
-- **Kotak info:** `--primary-soft` dengan garis `--primary-line` dan ikon kunci/info.
-- **Kotak peringatan:** `--warning-soft` dengan garis `--warning-line`, teks `--warning`, dan ikon segitiga.
-- **Kotak bahaya:** `--danger-tint` dengan garis `--danger-line`.
+- **Kartu (`x-card`):** latar putih, tanpa garis, `shadow-soft`, radius 20, padding 20–24. Judul 18/700. Prop `icon` menambah kotak ikon bergaris di kiri judul (gaya "Sales Overview").
+- **Kartu KPI (`x-kpi`):** kotak ikon 48px radius 16 bergradient (primary = violet, teal = hijau, neutral = biru, warning = amber, danger = rose), lalu label 14px `ink-2`, angka 26/700, keterangan 13px.
+- **Stat card banner (`x-stat-card`):** wadah `bg-white/15 p-1.5 rounded-2xl` di atas banner ungu; di dalamnya kartu putih berisi ikon gradient + nilai + keterangan; label putih 15/600 di bawah, opsional tombol "…" ke halaman detail.
+- **Tabel (`x-table`):**
+  - kartu putih radius 20 dengan `overflow-x: auto`;
+  - header 13/600 `ink-3` di atas `page`, `th scope="col"`;
+  - baris berubah ke `page` saat hover; sel padding 14px 16px, pemisah 1px `line`;
+  - angka rata kanan dan bold untuk rupiah.
+- **Kotak info/peringatan/bahaya/berhasil (`x-alert`):** radius 16, latar muda dan garis dari keluarga warnanya, ikon di kiri.
 
 ### Grafik dan progres
 
-- Batang grafik: tinggi 10px, `--teal`, radius `0 4px 4px 0`, `aria-hidden="true"`. Nilainya selalu ditulis sebagai teks di sebelahnya.
-- Tahap pencairan (Berjalan → Draf → Diajukan → Disetujui → Selesai):
-  - tahap aktif: bulatan atau batang `--teal` dengan label teal 700;
-  - tahap lain: `--line` dengan label `--text-3`;
-  - bungkus dengan `ol aria-label="Tahap pencairan"`.
+- **Bar chart (dashboard):** murni HTML/CSS. Sumbu Y dengan label, gridline putus-putus `line`, batang abu bergaris diagonal (`bg-stripes`), satu batang disorot `primary` dengan tooltip nilai. Setiap batang punya teks untuk pembaca layar; nilai sorotan juga tertulis.
+- **Progress bar:** jalur `neutral-soft`, isi gradient `brand-300` → `primary` bergaris (`bg-stripes-light`), penanda vertikal di ujung, label persen di kanan.
+- Tahap pencairan (Berjalan → Draf → Diajukan → Disetujui → Selesai): tahap aktif `teal`, tahap lain `line`, dibungkus `ol aria-label="Tahap pencairan"`.
 
 ### Modal
 
@@ -256,82 +219,20 @@ Teal **tidak boleh** dipakai untuk chip status. Hijau dan teal hampir sama teran
 
 Keputusan teknis ada di PRD 1.9 bagian 10. Ringkasnya: Blade untuk markup, Tailwind untuk gaya, Alpine untuk interaksi kecil di browser (terutama kasir), dan Lucide untuk ikon. Tidak memakai React/Inertia atau pustaka komponen.
 
-**1. Token ke Tailwind.** Laravel versi baru memasang Tailwind v4 lewat `@tailwindcss/vite`, tapi cek dulu versi `tailwindcss` di `package.json` proyekmu. Di v4, token didefinisikan di CSS dengan `@theme`. Blok ini menggantikan blok `:root` di bagian 2, karena Tailwind otomatis membuat variabel CSS `--color-*` dari tema.
+**1. Token ke Tailwind.** Proyek memakai Tailwind v4 (`@tailwindcss/vite`), tanpa `tailwind.config.js`. Semua token ada di blok `@theme` di `resources/css/app.css` (lihat bagian 2). Gradient memakai sintaks v4 `bg-linear-to-br from-… to-…`.
 
-```css
-/* resources/css/app.css */
-@import "tailwindcss";
-
-@theme {
-  --color-*: initial;            /* matikan palet bawaan Tailwind (PRD bagian 10) */
-  --color-white: #FFFFFF;
-
-  /* permukaan */
-  --color-page: #F7F6F3;
-  --color-surface: #FFFFFF;
-  --color-line: #E6E2DA;
-
-  /* sidebar */
-  --color-sidebar: #2A1E47;
-  --color-sidebar-line: #4A3D6B;
-  --color-sidebar-text: #C9C0DD;
-  --color-sidebar-label: #9F95B8;
-  --color-sidebar-muted: #B3A9C9;
-
-  /* aksen */
-  --color-primary: #5B2BC4;
-  --color-primary-hover: #4A20A6;
-  --color-primary-soft: #F3EEFE;
-  --color-primary-line: #DDD1FA;
-  --color-teal: #0F766E;
-  --color-teal-soft: #E1F3F1;
-
-  /* teks & netral (di Tailwind disebut "ink" agar tidak jadi text-text) */
-  --color-ink: #1D1828;
-  --color-ink-2: #4A4458;
-  --color-ink-3: #686277;
-  --color-line-input: #8F889C;
-  --color-line-chip: #CBC6D4;
-  --color-neutral-soft: #F1F0F4;
-
-  /* status */
-  --color-success: #12784A;  --color-success-soft: #E7F6EE;
-  --color-warning: #8A5300;  --color-warning-soft: #FFF3D6;  --color-warning-line: #F2D49A;
-  --color-danger: #B3261E;   --color-danger-soft: #FDECEA;   --color-danger-line: #E8B4AF;  --color-danger-tint: #FEF5F4;
-  --color-cold: #0B5CAD;     --color-cold-soft: #E8F1FB;
-
-  /* huruf */
-  --font-sans: "Plus Jakarta Sans", system-ui, "Segoe UI", sans-serif;
-  --font-display: "Unbounded", "Plus Jakarta Sans", sans-serif;
-  --text-caption: 13px;
-  --text-label: 15px;
-  --text-kpi: 28px;
-  --text-nominal: 64px;
-
-  /* radius */
-  --radius-chip: 6px;
-  --radius-control: 10px;
-  --radius-card: 14px;
-  --radius-panel: 16px;
-  --radius-login: 20px;
-}
-```
-
-Hasilnya, kelas di Blade memakai nama token, tidak lagi memakai kode hex atau warna bawaan seperti `purple-600`:
-
-| Elemen | Kelas Tailwind |
+| Elemen | Kelas Tailwind / komponen |
 |---|---|
-| Latar halaman | `bg-page text-ink font-sans tabular-nums` |
-| Kartu | `rounded-card border border-line bg-surface p-6` |
-| Tombol utama | `h-12 rounded-control bg-primary px-5 text-label font-bold text-white hover:bg-primary-hover` |
-| Tombol sekunder | `h-12 rounded-control border border-line-input bg-surface px-5 text-label font-bold text-ink` |
-| Fokus | `focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary` (di sidebar: `outline-white`) |
-| Sidebar | `w-66 bg-sidebar px-4 py-5` (264px); item `h-11 rounded-control text-label font-semibold text-sidebar-text`; item aktif `bg-white text-sidebar font-bold` |
-| Chip status Lunas | `inline-flex h-7 items-center rounded-full bg-success-soft px-3 text-caption font-bold text-success` |
-| Label Dingin | `inline-flex h-6 items-center gap-1 rounded-chip bg-cold-soft px-2 text-caption font-bold text-cold` |
-| Wordmark | `font-display text-[18px] font-extrabold text-white` (login: `text-[28px] text-sidebar`) |
+| Kontainer isi | `bg-page lg:rounded-shell p-3 sm:p-4 lg:p-5` (di layout) |
+| Kartu | `x-card` → `rounded-card bg-surface p-6 shadow-soft` |
+| Tombol utama | `x-button` → `h-11 rounded-control bg-primary px-5 font-semibold text-white` |
+| Tombol sekunder | `x-button variant="secondary"` → `border border-line-chip bg-surface` |
+| Tombol ghost / bahaya | `variant="ghost"` · `variant="danger"` / `"danger-solid"` |
+| Fokus | `:focus-visible { outline: 2px solid primary; outline-offset: 2px }` (di atas ungu: `.on-dark` → putih) |
+| Item menu aktif | `bg-page font-semibold text-ink` + ikon `text-primary` |
+| Badge | `x-badge` / `x-chip` → `h-7 rounded-full px-2.5 text-caption font-semibold` |
 
-Jika proyek ternyata memakai Tailwind v3, isi yang sama dipindah ke `theme.extend` di `tailwind.config.js` (`colors`, `fontFamily`, `fontSize`, `borderRadius`), dan palet bawaan dimatikan dengan menulis `colors` di luar `extend`.
+**Komponen yang tersedia** di `resources/views/components/`: `icon`, `card`, `kpi`, `stat-card`, `button`, `input`, `select`, `textarea`, `label`, `input-error`, `badge` (alias `chip`), `status`, `role-chip`, `cold`, `table`, `modal`, `confirm`, `alert`, `empty` (alias `empty-state`), `page-header`, layout `layouts.app` / `layouts.guest`. Paginasi memakai `partials/pagination` (diset di `AppServiceProvider`).
 
 **2. Komponen Blade.** Elemen yang berulang dibuat sebagai komponen di `resources/views/components/`: tombol, chip status, kartu, modal (satu komponen dengan varian jenis 1–4 dan slot isi), dan item sidebar. Kelas Tailwind cukup ditulis di dalam komponen, tidak diulang di setiap halaman. Format rupiah dan waktu dibuat di satu helper PHP agar konsisten dengan bagian 3.
 
@@ -388,17 +289,17 @@ Jika proyek ternyata memakai Tailwind v3, isi yang sama dipindah ke `theme.exten
 - Nama showcase selalu tampil di kartu produk, keranjang, dan struk.
 - Aksi destruktif selalu lewat modal konfirmasi.
 - Nomor rekening, NIM, dan NIP disamarkan di daftar.
-- Isi halaman di kartu putih di atas latar hangat.
-- Teal hanya untuk grafik, progres pencairan, ikon uang, dan peran Dosen.
+- Isi halaman di kartu putih di atas kontainer abu muda.
+- Gradient untuk kotak ikon stat card/KPI, avatar, dan kotak logo.
 
 **Jangan:**
 
-- Gradient, latar berwarna penuh, atau bayangan tebal.
-- Kartu dengan garis tebal di sisi kiri.
-- Hijau, kuning, merah, atau biru untuk dekorasi.
+- Gradient sebagai latar kartu atau tombol; bayangan tebal di kartu.
+- `backdrop-blur` selain di topbar.
+- Hijau, kuning, merah, atau biru untuk dekorasi di luar kotak ikon.
 - Menampilkan harga beli atau markup di layar kasir.
-- Teal untuk chip status, atau ungu di atas sidebar plum.
-- Ikon logo di samping Inkubasi FST.
+- Teal untuk chip status.
+- Logo merek pihak ketiga, gambar, atau CDN eksternal (font dan ikon di-*self-host*).
 
 ## 8. Peta layar ringkas
 
@@ -447,3 +348,4 @@ Layar yang belum didesain: SCR-03, SCR-08 sampai SCR-12 (stok), SCR-17, SCR-18, 
 | 1.1 | 8 Nov 2026 | Wordmark memakai nama **Inkubasi FST** (sidebar 18px, login 28px). Status MENUNGGU_PEMBAYARAN, DIBATALKAN, dan KEDALUWARSA dihapus dari warna status karena transaksi baru disimpan saat LUNAS (PRD 1.7). |
 | 1.2 | 8 Nov 2026 | Acuan dinaikkan ke PRD 1.8. Ditambah aturan transaksi berjalan (modal pembayaran tanpa tombol tutup, peringatan keluar dari kasir, petunjuk pemulihan di riwayat) dan catatan implementasi Laravel Blade. |
 | 1.3 | 8 Nov 2026 | Acuan dinaikkan ke PRD 1.9. Bagian implementasi diperluas: pemetaan token ke tema Tailwind (`@theme`), pola Alpine.js untuk layar kasir, dan ikon Lucide lewat paket Blade beserta daftar nama ikonnya. Semua ikon di artboard diganti ke bentuk Lucide. |
+| 2.0 | 13 Nov 2026 | Tema C mengikuti screenshot dashboard terang: sidebar putih dengan cari menu ⌘K, topbar kartu, kontainer isi abu muda radius 28, brand `#5B50F0`, kartu tanpa garis dengan bayangan tipis, stat card dan KPI dengan ikon gradient, bar chart dan progress bar bergaris. Font Plus Jakarta Sans di-*self-host*, Unbounded dihapus. Menu sidebar pindah ke `config/navigation.php`. Komponen baru: `icon`, `stat-card`, `badge`, `modal`, `label`, `input-error`, `empty-state`. |
