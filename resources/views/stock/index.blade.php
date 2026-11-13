@@ -24,7 +24,7 @@
                 <th scope="col" class="th">Supplier</th>
                 @foreach ($showcases as $showcase)
                     <th scope="col" class="th text-right">
-                        <span class="inline-flex items-center gap-1"><x-dynamic-component :component="'lucide-'.$showcase->icon()" class="size-3.5" aria-hidden="true" />{{ $showcase->name }}</span>
+                        <span class="inline-flex items-center gap-1"><x-icon :name="$showcase->icon()" class="size-3.5" />{{ $showcase->name }}</span>
                     </th>
                 @endforeach
                 <th scope="col" class="th text-right">Total</th>

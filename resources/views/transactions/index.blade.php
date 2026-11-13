@@ -19,13 +19,10 @@
         <x-button variant="secondary" icon="search">Cari</x-button>
     </form>
 
-    <div class="mb-4 flex flex-wrap gap-2" role="group" aria-label="Filter status">
+    <div class="pill-group mb-4" role="group" aria-label="Filter status">
         @foreach ($statusFilters as $value => $label)
             @php $active = (string) request('status', '') === (string) $value; $count = $value === '' ? $counts->sum() : ($counts[$value] ?? 0); @endphp
-            <a href="{{ request()->fullUrlWithQuery(['status' => $value ?: null, 'page' => null]) }}" aria-pressed="{{ $active ? 'true' : 'false' }}"
-               @class(['inline-flex h-11 items-center gap-2 rounded-full px-5 text-[15px] font-bold', 'bg-primary text-white' => $active, 'border border-line-chip bg-surface text-ink' => ! $active])>
-                {{ $label }} <span @class(['text-caption', 'text-white' => $active, 'text-ink-3' => ! $active])>{{ $count }}</span>
-            </a>
+            <x-filter-pill :href="request()->fullUrlWithQuery(['status' => $value ?: null, 'page' => null])" :active="$active" :count="$count">{{ $label }}</x-filter-pill>
         @endforeach
     </div>
 

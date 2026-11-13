@@ -4,7 +4,7 @@
         <x-slot:actions><x-status :value="$opname->status" /></x-slot:actions>
     </x-page-header>
 
-    <div class="grid gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
+    <div class="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
         <x-table caption="Baris opname">
             <thead>
                 <tr>

@@ -3,7 +3,7 @@
         <x-slot:actions><x-status :value="$refund->status" /></x-slot:actions>
     </x-page-header>
 
-    <div class="grid gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
+    <div class="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
         <div class="flex flex-col gap-6">
             <x-card title="Item direfund" flush>
                 <table class="w-full border-collapse text-left">

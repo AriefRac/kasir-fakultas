@@ -15,7 +15,7 @@
     @foreach ($stages as $index => $label)
         <li class="flex items-center gap-2" @if ($index === $activeIndex) aria-current="step" @endif>
             <span @class(['flex size-7 items-center justify-center rounded-full text-caption font-bold', 'bg-teal text-white' => $index <= $activeIndex, 'bg-line text-ink-3' => $index > $activeIndex])>
-                @if ($index < $activeIndex)<x-lucide-check class="size-3.5" aria-hidden="true" />@else{{ $index + 1 }}@endif
+                @if ($index < $activeIndex)<x-icon name="check" class="size-3.5" />@else{{ $index + 1 }}@endif
             </span>
             <span @class(['text-[14px]', 'font-bold text-teal' => $index === $activeIndex, 'text-ink-2' => $index < $activeIndex, 'text-ink-3' => $index > $activeIndex])>
                 {{ $label === 'Disetujui' && $current === S::PartiallyPaid ? 'Dibayar sebagian' : $label }}

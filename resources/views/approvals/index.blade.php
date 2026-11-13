@@ -13,14 +13,10 @@
 <x-layouts.app title="Persetujuan">
     <x-page-header title="Persetujuan" :subtitle="$total ? $total.' menunggu keputusan Anda.' : 'Tidak ada yang menunggu keputusan.'" />
 
-    <nav aria-label="Jenis persetujuan" class="mb-6 flex flex-wrap gap-2">
+    <nav aria-label="Jenis persetujuan" class="pill-group mb-6">
         @foreach ($tabs as $key => [$label, $icon])
-            @php $active = $tab === $key; $count = $items[$key]->count(); @endphp
-            <a href="{{ route('approvals.index', ['tab' => $key]) }}" @if ($active) aria-current="page" @endif
-               @class(['inline-flex h-11 items-center gap-2 rounded-full px-4 text-[15px] font-bold', 'bg-primary text-white' => $active, 'border border-line-chip bg-surface text-ink' => ! $active])>
-                <x-dynamic-component :component="'lucide-'.$icon" class="size-4" aria-hidden="true" /> {{ $label }}
-                @if ($count)<span @class(['inline-flex h-6 min-w-6 items-center justify-center rounded-full px-1.5 text-caption', 'bg-white text-primary' => $active, 'bg-warning-soft text-warning' => ! $active])>{{ $count }}</span>@endif
-            </a>
+            @php $count = $items[$key]->count(); @endphp
+            <x-filter-pill :href="route('approvals.index', ['tab' => $key])" :active="$tab === $key" current="page" :icon="$icon" :count="$count ?: null" count-tone="warning">{{ $label }}</x-filter-pill>
         @endforeach
     </nav>
 
@@ -31,7 +27,7 @@
                     <x-card>
                         <div class="flex flex-wrap items-start justify-between gap-4">
                             <div>
-                                <p class="text-[18px] font-extrabold">{{ rupiah($refund->total) }} <span class="text-[15px] font-semibold text-ink-2">· {{ $refund->code }} · {{ $refund->transaction->number }}</span></p>
+                                <p class="text-[18px] font-bold">{{ rupiah($refund->total) }} <span class="text-[15px] font-semibold text-ink-2">· {{ $refund->code }} · {{ $refund->transaction->number }}</span></p>
                                 <p class="mt-1 text-[15px]">{{ $refund->items->map(fn ($l) => $l->transactionItem->receiptLabel().' ×'.$l->qty.($l->restock ? ' (kembali ke stok)' : ''))->implode(', ') }}</p>
                                 <p class="mt-1 text-[15px] text-ink-2">Alasan: {{ $refund->reason }}</p>
                                 <p class="mt-1 text-caption text-ink-3">Diajukan {{ $refund->requester->name }}, {{ wib_datetime($refund->created_at) }}</p>
@@ -53,7 +49,7 @@
                     <x-card>
                         <div class="flex flex-wrap items-start justify-between gap-4">
                             <div>
-                                <p class="text-[18px] font-extrabold">{{ $period->code }} <span class="text-[15px] font-semibold text-ink-2">· {{ rupiah($period->summary['supplier_payable'] ?? 0) }} ke supplier</span></p>
+                                <p class="text-[18px] font-bold">{{ $period->code }} <span class="text-[15px] font-semibold text-ink-2">· {{ rupiah($period->summary['supplier_payable'] ?? 0) }} ke supplier</span></p>
                                 <p class="mt-1 text-[15px] text-ink-2">{{ wib_date($period->starts_at) }} – {{ wib_date($period->ends_at) }} · pendapatan pengelola {{ rupiah($period->summary['manager_income'] ?? 0) }}</p>
                                 <p class="mt-1 text-caption text-ink-3">Diajukan {{ $period->submitter?->name }}, {{ wib_datetime($period->submitted_at) }}</p>
                             </div>
@@ -70,7 +66,7 @@
                     <x-card>
                         <div class="flex flex-wrap items-start justify-between gap-4">
                             <div>
-                                <p class="text-[18px] font-extrabold">{{ rupiah($claim->amount) }} <span class="text-[15px] font-semibold text-ink-2">dari {{ rupiah($claim->transaction->total) }} · {{ $claim->transaction->number }}</span></p>
+                                <p class="text-[18px] font-bold">{{ rupiah($claim->amount) }} <span class="text-[15px] font-semibold text-ink-2">dari {{ rupiah($claim->transaction->total) }} · {{ $claim->transaction->number }}</span></p>
                                 <p class="mt-1 text-[15px] text-ink-2">Alasan: {{ $claim->reason }}</p>
                                 <p class="mt-1 text-caption text-ink-3">Ref {{ $claim->transaction->referenceNumbers() }} · diusulkan {{ $claim->proposer->name }}, {{ wib_datetime($claim->created_at) }}</p>
                             </div>
@@ -91,7 +87,7 @@
                     <x-card>
                         <div class="flex flex-wrap items-start justify-between gap-4">
                             <div>
-                                <p class="text-[18px] font-extrabold">{{ \App\Support\Money::bpToPercent((int) $req->old_value) }} → {{ \App\Support\Money::bpToPercent((int) $req->new_value) }}</p>
+                                <p class="text-[18px] font-bold">{{ \App\Support\Money::bpToPercent((int) $req->old_value) }} → {{ \App\Support\Money::bpToPercent((int) $req->new_value) }}</p>
                                 <p class="mt-1 text-[15px] text-ink-2">Alasan: {{ $req->reason ?? '-' }}</p>
                                 <p class="mt-1 text-caption text-ink-3">Diajukan {{ $req->requester->name }}, {{ wib_datetime($req->created_at) }}</p>
                             </div>
@@ -112,7 +108,7 @@
                     <x-card>
                         <div class="flex flex-wrap items-start justify-between gap-4">
                             <div>
-                                <p class="text-[18px] font-extrabold">{{ $opname->code }} <span class="text-[15px] font-semibold text-ink-2">· {{ $opname->showcase->name }}</span></p>
+                                <p class="text-[18px] font-bold">{{ $opname->code }} <span class="text-[15px] font-semibold text-ink-2">· {{ $opname->showcase->name }}</span></p>
                                 <p class="mt-1 text-[15px] text-ink-2">{{ $opname->lines->where('difference', '!=', 0)->count() }} baris selisih · nilai selisih minus {{ rupiah($loss) }}</p>
                                 <p class="mt-1 text-caption text-ink-3">Diinput Admin {{ $opname->counter->name }}, {{ wib_datetime($opname->created_at) }}</p>
                             </div>
@@ -129,7 +125,7 @@
                     <x-card>
                         <div class="flex flex-wrap items-start justify-between gap-4">
                             <div>
-                                <p class="text-[18px] font-extrabold">{{ $candidate->name }}</p>
+                                <p class="text-[18px] font-bold">{{ $candidate->name }}</p>
                                 <p class="mt-1 text-[15px] text-ink-2">{{ $candidate->username }} · NIDN/NIP {{ $candidate->identity_number }}</p>
                                 <p class="mt-1 text-caption text-ink-3">Dibuat {{ wib_datetime($candidate->created_at) }}</p>
                             </div>
@@ -151,7 +147,7 @@
                     <x-card>
                         <div class="flex flex-wrap items-start justify-between gap-4">
                             <div>
-                                <p class="text-[18px] font-extrabold">{{ $correction->payout->supplier?->name }} <span class="text-[15px] font-semibold text-ink-2">· {{ $correction->payout->period->code }}</span></p>
+                                <p class="text-[18px] font-bold">{{ $correction->payout->supplier?->name }} <span class="text-[15px] font-semibold text-ink-2">· {{ $correction->payout->period->code }}</span></p>
                                 <p class="mt-1 text-[15px]">{{ $correction->payout->bank_name }} {{ $correction->payout->account_number }} → <b>{{ $correction->bank_name }} {{ $correction->account_number }} a.n. {{ $correction->account_holder }}</b></p>
                                 <p class="mt-1 text-[15px] text-ink-2">Alasan: {{ $correction->reason }}</p>
                                 <p class="mt-1 text-caption text-ink-3">Diajukan {{ $correction->requester->name }}, {{ wib_datetime($correction->created_at) }}</p>

@@ -51,12 +51,12 @@
                                     <input type="checkbox" name="showcases[]" :value="s.id" x-model.number="checked" class="size-5 accent-primary">
                                     <span>
                                         <span class="flex items-center gap-2 font-bold"><span x-text="s.name"></span>
-                                            <span x-show="s.is_cold" class="inline-flex h-6 items-center gap-1 rounded-chip bg-cold-soft px-2 text-caption font-bold text-cold"><x-lucide-snowflake class="size-3.5" aria-hidden="true" /> Dingin</span>
+                                            <span x-show="s.is_cold" class="inline-flex h-6 items-center gap-1 rounded-chip bg-cold-soft px-2 text-caption font-bold text-cold"><x-icon name="snowflake" class="size-3.5" /> Dingin</span>
                                         </span>
                                         <span class="text-caption text-ink-3" x-text="s.cold_fee ? 'Biaya showcase ' + rp(s.cold_fee) + '/pcs' : 'Tanpa biaya tambahan'"></span>
                                     </span>
                                 </span>
-                                <span class="text-right"><span class="block text-caption text-ink-3">Harga jual</span><span class="text-[17px] font-extrabold" x-text="price ? rp(selling(s)) : '-'"></span></span>
+                                <span class="text-right"><span class="block text-caption text-ink-3">Harga jual</span><span class="text-[17px] font-bold" x-text="price ? rp(selling(s)) : '-'"></span></span>
                             </label>
                         </template>
                     </div>

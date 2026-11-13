@@ -1,6 +1,6 @@
 <x-layouts.app :title="'Struk '.$transaction->number">
     <div class="mx-auto flex max-w-3xl flex-col items-center gap-6 py-4 text-center">
-        <span class="flex size-16 items-center justify-center rounded-full bg-success-soft text-success"><x-lucide-check class="size-8" aria-hidden="true" /></span>
+        <span class="flex size-16 items-center justify-center rounded-full bg-success-soft text-success"><x-icon name="check" class="size-8" /></span>
         <div>
             <h1 class="text-[36px] leading-tight font-extrabold">Pembayaran diterima</h1>
             <p class="mt-1 text-ink-2">Transaksi {{ $transaction->number }} tersimpan sebagai LUNAS.</p>

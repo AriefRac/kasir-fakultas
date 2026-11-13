@@ -16,5 +16,5 @@
             @isset($actions)<div class="flex flex-wrap items-center gap-2">{{ $actions }}</div>@endisset
         </div>
     @endif
-    @if ($flush)<div class="overflow-x-auto">{{ $slot }}</div>@else{{ $slot }}@endif
+    @if ($flush)<div class="overflow-x-auto [&_table_tbody_tr]:transition-colors [&_table_tbody_tr:hover]:bg-page/60 [&_table_tbody_tr:last-child>td]:border-b-0">{{ $slot }}</div>@else{{ $slot }}@endif
 </section>

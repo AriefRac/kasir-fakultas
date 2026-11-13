@@ -12,8 +12,8 @@
                     <fieldset class="sm:col-span-2">
                         <legend class="form-label">Jenis</legend>
                         <div class="grid gap-3 sm:grid-cols-2">
-                            <label class="choice-card"><input type="radio" name="type" value="general_shelf" x-model="type" class="size-5 accent-primary"> <x-lucide-shelving-unit class="size-5 text-ink-3" aria-hidden="true" /> <span class="font-bold">Rak Umum</span></label>
-                            <label class="choice-card"><input type="radio" name="type" value="fridge" x-model="type" class="size-5 accent-primary"> <x-lucide-snowflake class="size-5 text-cold" aria-hidden="true" /> <span class="font-bold">Kulkas</span></label>
+                            <label class="choice-card"><input type="radio" name="type" value="general_shelf" x-model="type" class="size-5 accent-primary"> <x-icon name="shelving-unit" class="size-5 text-ink-3" /> <span class="font-bold">Rak Umum</span></label>
+                            <label class="choice-card"><input type="radio" name="type" value="fridge" x-model="type" class="size-5 accent-primary"> <x-icon name="snowflake" class="size-5 text-cold" /> <span class="font-bold">Kulkas</span></label>
                         </div>
                         <p class="form-hint">Lemari milik pihak lain (showcase berbayar) ditunda sampai perjanjian disepakati.</p>
                     </fieldset>

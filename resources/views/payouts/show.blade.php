@@ -38,7 +38,7 @@
         <x-kpi icon="wallet" label="Pendapatan pengelola" :value="rupiah($s['manager_income'] ?? 0)" :note="'Setelah MDR, TANPA_DANA, kehilangan stok'" tone="primary" />
     </div>
 
-    <div class="grid gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
+    <div class="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
         <div class="flex flex-col gap-6">
             <x-card title="Rincian per supplier" flush>
                 <table class="w-full border-collapse text-left">
@@ -165,15 +165,15 @@
             <x-card title="Cek sebelum diajukan">
                 <ul class="space-y-3 text-[15px]">
                     <li class="flex items-start gap-2">
-                        @if (empty($unclosed))<x-lucide-check class="mt-0.5 size-5 text-success" aria-hidden="true" /><span>Semua tanggal sudah direkonsiliasi</span>
-                        @else<x-lucide-circle-alert class="mt-0.5 size-5 text-danger" aria-hidden="true" /><span>{{ count($unclosed) }} tanggal belum ditutup: {{ collect($unclosed)->map(fn ($d) => wib_date($d))->implode(', ') }} <a href="{{ route('recon.index') }}" class="font-bold text-primary hover:underline">Rekonsiliasi</a></span>@endif
+                        @if (empty($unclosed))<x-icon name="check" class="mt-0.5 size-5 text-success" /><span>Semua tanggal sudah direkonsiliasi</span>
+                        @else<x-icon name="circle-alert" class="mt-0.5 size-5 text-danger" /><span>{{ count($unclosed) }} tanggal belum ditutup: {{ collect($unclosed)->map(fn ($d) => wib_date($d))->implode(', ') }} <a href="{{ route('recon.index') }}" class="font-bold text-primary hover:underline">Rekonsiliasi</a></span>@endif
                     </li>
                     <li class="flex items-start gap-2">
-                        @if ($s['balanced'] ?? false)<x-lucide-check class="mt-0.5 size-5 text-success" aria-hidden="true" /><span>Invarian seimbang</span>
-                        @else<x-lucide-circle-alert class="mt-0.5 size-5 text-danger" aria-hidden="true" /><span>Invarian tidak seimbang</span>@endif
+                        @if ($s['balanced'] ?? false)<x-icon name="check" class="mt-0.5 size-5 text-success" /><span>Invarian seimbang</span>
+                        @else<x-icon name="circle-alert" class="mt-0.5 size-5 text-danger" /><span>Invarian tidak seimbang</span>@endif
                     </li>
-                    <li class="flex items-start gap-2"><x-lucide-receipt class="mt-0.5 size-5 text-ink-3" aria-hidden="true" /><span>{{ $s['transactions'] ?? 0 }} transaksi masuk · {{ $held ?? ($s['held'] ?? 0) }} ditahan (belum cocok)</span></li>
-                    <li class="flex items-start gap-2"><x-lucide-triangle-alert class="mt-0.5 size-5 text-ink-3" aria-hidden="true" /><span>{{ $s['flagged'] ?? 0 }} transaksi ditandai LAP-08 · {{ $s['unfunded_count'] ?? 0 }} TANPA_DANA</span></li>
+                    <li class="flex items-start gap-2"><x-icon name="receipt" class="mt-0.5 size-5 text-ink-3" /><span>{{ $s['transactions'] ?? 0 }} transaksi masuk · {{ $held ?? ($s['held'] ?? 0) }} ditahan (belum cocok)</span></li>
+                    <li class="flex items-start gap-2"><x-icon name="triangle-alert" class="mt-0.5 size-5 text-ink-3" /><span>{{ $s['flagged'] ?? 0 }} transaksi ditandai LAP-08 · {{ $s['unfunded_count'] ?? 0 }} TANPA_DANA</span></li>
                 </ul>
                 <dl class="mt-4 space-y-1 border-t border-line pt-3 text-[14px]">
                     <div class="flex justify-between"><dt class="text-ink-2">QRIS masuk (bersih)</dt><dd class="font-bold">{{ rupiah($s['qris_in'] ?? 0) }}</dd></div>

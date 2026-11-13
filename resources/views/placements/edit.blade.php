@@ -25,7 +25,7 @@
                 <div class="flex justify-between"><dt class="text-ink-2">Harga beli</dt><dd class="font-bold">{{ rupiah($price['purchase_price']) }}</dd></div>
                 <div class="flex justify-between"><dt class="text-ink-2">Markup {{ \App\Support\Money::bpToPercent($price['markup_bp']) }}</dt><dd class="font-bold">{{ rupiah($price['markup_unit']) }}</dd></div>
                 <div class="flex justify-between"><dt class="text-ink-2">Biaya showcase</dt><dd class="font-bold">{{ rupiah($price['cold_fee']) }}</dd></div>
-                <div class="flex justify-between border-t border-line pt-2"><dt class="font-bold">Harga jual</dt><dd class="text-[18px] font-extrabold">{{ rupiah($price['selling_price']) }}</dd></div>
+                <div class="flex justify-between border-t border-line pt-2"><dt class="font-bold">Harga jual</dt><dd class="text-[18px] font-bold">{{ rupiah($price['selling_price']) }}</dd></div>
             </dl>
             <p class="mt-3 text-caption text-ink-3">Tarif lemari pihak lain dan mode tagih disiapkan untuk tahap showcase berbayar dan kosong di MVP.</p>
         </x-card>

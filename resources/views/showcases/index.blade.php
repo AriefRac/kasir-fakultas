@@ -13,10 +13,10 @@
                 <div class="flex items-start justify-between gap-3">
                     <div class="flex items-center gap-3">
                         <span @class(['flex size-12 items-center justify-center rounded-[12px]', 'bg-cold-soft text-cold' => $showcase->isCold(), 'bg-primary-soft text-primary' => ! $showcase->isCold()])>
-                            <x-dynamic-component :component="'lucide-'.$showcase->icon()" class="size-6" aria-hidden="true" />
+                            <x-icon :name="$showcase->icon()" class="size-6" />
                         </span>
                         <div>
-                            <h2 id="sc-{{ $showcase->id }}" class="text-[18px] font-extrabold">{{ $showcase->name }}</h2>
+                            <h2 id="sc-{{ $showcase->id }}" class="text-[18px] font-bold">{{ $showcase->name }}</h2>
                             <p class="text-caption text-ink-3">{{ $showcase->code }} · {{ $showcase->type->label() }} · {{ $showcase->owner->name }}</p>
                         </div>
                     </div>

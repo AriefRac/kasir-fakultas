@@ -38,7 +38,7 @@
                         <div class="flex flex-wrap gap-2">
                             @forelse ($product->activePlacements as $placement)
                                 <span class="inline-flex items-center gap-1.5 rounded-chip border border-line-chip px-2 py-1 text-caption font-semibold">
-                                    <x-dynamic-component :component="'lucide-'.$placement->showcase->icon()" class="size-3.5 text-ink-3" aria-hidden="true" />
+                                    <x-icon :name="$placement->showcase->icon()" class="size-3.5 text-ink-3" />
                                     {{ $placement->showcase->name }} · {{ rupiah($placement->pricing($markupBp)['selling_price']) }} · {{ $placement->stock }}
                                 </span>
                             @empty

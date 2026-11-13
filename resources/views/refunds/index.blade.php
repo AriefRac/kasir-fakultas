@@ -2,13 +2,10 @@
 <x-layouts.app title="Refund">
     <x-page-header title="Refund" subtitle="Disetujui Dosen Pengawas, lalu Admin mentransfer dana dan mengunggah bukti." />
 
-    <div class="mb-4 flex flex-wrap gap-2" role="group" aria-label="Filter status">
+    <div class="pill-group mb-4" role="group" aria-label="Filter status">
         @foreach ($filters as $value => $label)
             @php $active = (string) request('status', '') === (string) $value; $count = $value === '' ? $counts->sum() : ($counts[$value] ?? 0); @endphp
-            <a href="{{ route('refunds.index', array_filter(['status' => $value])) }}" aria-pressed="{{ $active ? 'true' : 'false' }}"
-               @class(['inline-flex h-11 items-center gap-2 rounded-full px-5 text-[15px] font-bold', 'bg-primary text-white' => $active, 'border border-line-chip bg-surface text-ink' => ! $active])>
-                {{ $label }} <span @class(['text-caption', 'text-white' => $active, 'text-ink-3' => ! $active])>{{ $count }}</span>
-            </a>
+            <x-filter-pill :href="route('refunds.index', array_filter(['status' => $value]))" :active="$active" :count="$count">{{ $label }}</x-filter-pill>
         @endforeach
     </div>
 

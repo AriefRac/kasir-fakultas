@@ -27,7 +27,7 @@
         <x-kpi icon="calculator" label="Selisih" :value="$day->difference() === null ? '-' : rupiah($day->difference())" :note="$day->difference() === 0 ? 'Seimbang' : 'Merchant − sistem'" :tone="$day->difference() ? 'warning' : 'neutral'" />
     </div>
 
-    <div class="grid gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
+    <div class="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
         <div class="flex flex-col gap-6">
             <x-card title="Pembayaran" :subtitle="$unreconciled ? $unreconciled.' belum dicek' : 'Semua sudah dicek'" flush>
                 <x-slot:actions>

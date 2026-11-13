@@ -7,7 +7,7 @@
         </x-slot:actions>
     </x-page-header>
 
-    <div class="grid gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
+    <div class="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
         <div class="flex flex-col gap-6">
             <x-card title="Penempatan & rincian harga jual" flush>
                 <table class="w-full border-collapse text-left">
@@ -29,7 +29,7 @@
                             <tr>
                                 <td class="td">
                                     <div class="flex items-center gap-2 font-bold">
-                                        <x-dynamic-component :component="'lucide-'.$placement->showcase->icon()" class="size-4 text-ink-3" aria-hidden="true" />
+                                        <x-icon :name="$placement->showcase->icon()" class="size-4 text-ink-3" />
                                         {{ $placement->showcase->name }}
                                         @if ($placement->isCold())<x-cold />@endif
                                     </div>

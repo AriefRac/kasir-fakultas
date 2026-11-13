@@ -56,7 +56,7 @@
         </tbody>
     </x-table>
 
-    <h2 class="mt-8 mb-3 text-[20px] font-extrabold">Dana belum teridentifikasi</h2>
+    <h2 class="mt-8 mb-3 text-[20px] font-bold">Dana belum teridentifikasi</h2>
     <x-table caption="Dana belum teridentifikasi">
         <thead><tr><th scope="col" class="th">Tanggal</th><th scope="col" class="th text-right">Nominal</th><th scope="col" class="th">No. ref</th><th scope="col" class="th">Catatan</th><th scope="col" class="th">Log pembatalan</th><th scope="col" class="th"><span class="sr-only">Aksi</span></th></tr></thead>
         <tbody>
