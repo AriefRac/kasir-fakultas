@@ -5,6 +5,9 @@
         'approvals' => $pendingApprovals ?? 0,
     ];
     $groups = config("navigation.{$role}", []);
+    $activeGroupKey = collect($groups)->search(fn ($items) => collect($items)->contains(fn ($item) => request()->routeIs(...explode('|', $item['active']))));
+    $activeGroup = $activeGroupKey === false ? '' : (string) $activeGroupKey;
+    $firstNamedGroup = collect(array_keys($groups))->first(fn ($key) => $key !== '');
     $panel = match ($role) { 'admin' => 'Panel admin', 'dosen' => 'Panel dosen pengawas', default => 'Panel kasir' };
 @endphp
 
@@ -33,22 +36,32 @@
         </button>
     </div>
 
-    {{-- Cari menu (filter di sisi klien, Ctrl/⌘ K) --}}
+    {{-- Cari menu (filter di sisi klien) --}}
     <div class="relative mt-5" :class="collapsed && 'lg:hidden'">
         <label for="menu-search" class="sr-only">Cari menu</label>
         <x-icon name="search" class="pointer-events-none absolute top-1/2 left-3 size-[18px] -translate-y-1/2 text-ink-3" />
-        <input id="menu-search" x-ref="menuSearch" type="search" x-model="menuQuery" autocomplete="off" placeholder="Cari menu"
+        <input id="menu-search" type="search" x-model="menuQuery" autocomplete="off" placeholder="Cari menu"
                @keydown.escape.stop="menuQuery = ''; $el.blur()"
-               class="h-11 w-full rounded-control border border-line-chip bg-surface pr-14 pl-10 text-[15px] text-ink placeholder:text-ink-3 focus:border-primary focus:ring-4 focus:ring-primary/15 focus:outline-none">
-        <kbd class="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 rounded-md bg-page px-1.5 py-0.5 font-sans text-[12px] font-semibold text-ink-3" aria-hidden="true">⌘K</kbd>
+               class="h-11 w-full rounded-control border border-line-chip bg-surface pr-3 pl-10 text-[15px] text-ink placeholder:text-ink-3 focus:border-primary focus:ring-4 focus:ring-primary/15 focus:outline-none">
     </div>
 
-    <nav aria-label="Menu" class="-mx-1 mt-4 flex-1 overflow-y-auto px-1" x-init="menuLabels = @js(collect($groups)->flatten(1)->pluck('label')->values())">
+    <nav aria-label="Menu" class="-mx-1 mt-4 flex-1 overflow-y-auto px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+         x-init="menuLabels = @js(collect($groups)->flatten(1)->pluck('label')->values()); @if ($activeGroup !== '') openGroups.includes(@js($activeGroup)) || openGroups.push(@js($activeGroup)) @endif">
         @foreach ($groups as $label => $items)
-            <div @class(['pt-4 mt-4 border-t border-line' => ! $loop->first])
+            @php $groupId = 'menu-group-'.\Illuminate\Support\Str::slug($label !== '' ? $label : 'utama'); @endphp
+            <div @class(['mt-3 border-t border-line pt-3' => $label === $firstNamedGroup, 'mt-1' => $label !== '' && $label !== $firstNamedGroup])
                  x-show="@js(array_column($items, 'label')).some(l => matchesMenu(l))">
-                <div class="mb-2 px-3 text-[13px] font-medium text-ink-3" :class="collapsed && 'lg:sr-only'">{{ $label !== '' ? $label : 'Menu' }}</div>
-                <ul class="space-y-1">
+                @if ($label === '')
+                    <div class="mb-1 px-3 py-1.5 text-[13px] font-medium text-ink-3" :class="collapsed && 'lg:sr-only'">Menu</div>
+                @else
+                    <button type="button" @click="toggleGroup(@js($label))" :aria-expanded="isGroupOpen(@js($label))" aria-controls="{{ $groupId }}"
+                            class="flex h-9 w-full items-center justify-between gap-2 rounded-control px-3 text-[13px] font-medium text-ink-3 hover:bg-page hover:text-ink"
+                            :class="collapsed && 'lg:sr-only'">
+                        <span>{{ $label }}</span>
+                        <span class="transition-transform duration-150" :class="isGroupOpen(@js($label)) || '-rotate-90'"><x-icon name="chevron-down" class="size-4" /></span>
+                    </button>
+                @endif
+                <ul id="{{ $groupId }}" class="space-y-1" @if ($label !== '') x-show="isGroupOpen(@js($label))" x-transition.opacity.duration.150ms @if ($label !== $activeGroup) x-cloak @endif @endif>
                     @foreach ($items as $item)
                         @php
                             $active = request()->routeIs(...explode('|', $item['active']));
@@ -60,14 +73,14 @@
                                title="{{ $item['label'] }}"
                                @class([
                                    'group flex h-11 items-center gap-3 rounded-control px-3 text-[15px] transition-colors duration-150',
-                                   'bg-page font-semibold text-ink' => $active,
+                                   'bg-primary-soft font-semibold text-primary' => $active,
                                    'font-medium text-ink-2 hover:bg-page hover:text-ink' => ! $active,
                                ])
                                :class="collapsed && 'lg:justify-center lg:px-0'">
                                 <x-icon :name="$item['icon']" @class(['size-5 shrink-0', 'text-primary' => $active, 'text-ink-3 group-hover:text-ink-2' => ! $active]) />
                                 <span class="truncate" :class="collapsed && 'lg:sr-only'">{{ $item['label'] }}</span>
                                 @if ($badge > 0)
-                                    <span class="ml-auto inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-neutral-soft px-2 text-[12px] font-semibold text-ink-2" :class="collapsed && 'lg:hidden'">{{ $badge }}<span class="sr-only"> menunggu</span></span>
+                                    <span class="ml-auto inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-primary px-2 text-[12px] font-semibold text-white" :class="collapsed && 'lg:hidden'">{{ $badge }}<span class="sr-only"> menunggu</span></span>
                                 @endif
                             </a>
                         </li>

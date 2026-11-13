@@ -16,7 +16,7 @@
 <body class="min-h-screen bg-surface font-sans text-ink tabular-nums">
 <a href="#main" class="sr-only z-[80] rounded-control bg-primary px-4 py-2 font-semibold text-white focus:not-sr-only focus:fixed focus:top-3 focus:left-3">Lewati ke konten</a>
 
-<div x-data="sidebar" class="flex min-h-screen">
+<div x-data="sidebar" @class(['flex min-h-screen', 'lg:h-dvh lg:overflow-hidden' => $bleed])>
     @include('partials.sidebar')
 
     <div class="flex min-w-0 flex-1 flex-col lg:py-3 lg:pr-3">
@@ -51,7 +51,6 @@
                              class="absolute top-12 right-0 z-10 w-64 rounded-2xl border border-line bg-surface p-4 shadow-pop">
                             <p class="text-[14px] font-bold">Pintasan keyboard</p>
                             <dl class="mt-2 space-y-2 text-[14px] text-ink-2">
-                                <div class="flex items-center justify-between gap-3"><dt>Cari menu</dt><dd><kbd class="rounded-md bg-page px-1.5 py-0.5 text-[12px] font-semibold">Ctrl/⌘ K</kbd></dd></div>
                                 <div class="flex items-center justify-between gap-3"><dt>Tutup menu / dialog</dt><dd><kbd class="rounded-md bg-page px-1.5 py-0.5 text-[12px] font-semibold">Esc</kbd></dd></div>
                             </dl>
                         </div>

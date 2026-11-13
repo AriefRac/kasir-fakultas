@@ -101,17 +101,17 @@ Plus Jakarta Sans di-*self-host* (tanpa CDN): `public/fonts/plus-jakarta-sans-la
 
 - Menu dibangun dari `config/navigation.php` (satu array per peran: admin, dosen, kasir). Tambah atau ubah menu di sana, bukan di Blade.
 - Atas: kotak logo 40px gradient ungu + wordmark + "Panel admin/dosen/kasir", tombol kecilkan (desktop) atau tutup (HP).
-- Kotak "Cari menu" dengan petunjuk ⌘K: memfilter item menu di browser. `Ctrl/⌘ K` memfokuskannya dari mana saja; `Esc` mengosongkan.
-- Judul grup 13/500 `ink-3` ("Menu" untuk grup tanpa judul), grup dipisah garis `line`.
-- Item: tinggi 44px, radius 12, ikon 20px `ink-3`, teks 15/500 `ink-2`. Aktif: latar `page`, teks 15/600 `ink`, ikon `primary`, `aria-current="page"`.
-- Badge angka: pil `neutral-soft` 12/600 (mis. jumlah persetujuan menunggu untuk Dosen).
+- Kotak "Cari menu": memfilter item menu di browser; `Esc` mengosongkan. Tidak ada pintasan keyboard global.
+- Grup tanpa judul tampil di atas dengan label "Menu". Grup lain berupa dropdown (tombol 13/500 `ink-3` + chevron, `aria-expanded`); grup yang berisi halaman aktif terbuka otomatis, status buka-tutup disimpan di localStorage, dan saat mencari atau mode ikon semua grup terbuka. Scrollbar navigasi disembunyikan.
+- Item: tinggi 44px, radius 12, ikon 20px `ink-3`, teks 15/500 `ink-2`. Aktif: latar `primary-soft`, teks dan ikon `primary` 15/600, `aria-current="page"`.
+- Badge angka: pil `primary` teks putih 12/600 (mis. jumlah persetujuan menunggu untuk Dosen).
 - HP: drawer ditutup dengan tombol X, klik overlay, atau `Esc`.
 
 ### Topbar
 
 - Kiri: tombol menu (HP) dan judul halaman (dari prop `title` layout).
 - Kotak cari berbentuk pil `bg-page`: mencari no. transaksi / no. referensi (GET ke `transactions.index?q=`). Di HP diganti tombol ikon ke halaman transaksi.
-- Grup tombol ikon dalam pil bergaris: Bantuan (popover pintasan keyboard) dan lonceng persetujuan (khusus Dosen, titik merah jika ada yang menunggu).
+- Grup tombol ikon dalam pil bergaris: Bantuan (popover: Esc menutup menu/dialog) dan lonceng persetujuan (khusus Dosen, titik merah jika ada yang menunggu).
 - Chip pengguna: avatar inisial gradient, nama, peran, dan menu Ganti password / Keluar.
 
 ## 5. Komponen
@@ -348,4 +348,4 @@ Layar yang belum didesain: SCR-03, SCR-08 sampai SCR-12 (stok), SCR-17, SCR-18, 
 | 1.1 | 8 Nov 2026 | Wordmark memakai nama **Inkubasi FST** (sidebar 18px, login 28px). Status MENUNGGU_PEMBAYARAN, DIBATALKAN, dan KEDALUWARSA dihapus dari warna status karena transaksi baru disimpan saat LUNAS (PRD 1.7). |
 | 1.2 | 8 Nov 2026 | Acuan dinaikkan ke PRD 1.8. Ditambah aturan transaksi berjalan (modal pembayaran tanpa tombol tutup, peringatan keluar dari kasir, petunjuk pemulihan di riwayat) dan catatan implementasi Laravel Blade. |
 | 1.3 | 8 Nov 2026 | Acuan dinaikkan ke PRD 1.9. Bagian implementasi diperluas: pemetaan token ke tema Tailwind (`@theme`), pola Alpine.js untuk layar kasir, dan ikon Lucide lewat paket Blade beserta daftar nama ikonnya. Semua ikon di artboard diganti ke bentuk Lucide. |
-| 2.0 | 13 Nov 2026 | Tema C mengikuti screenshot dashboard terang: sidebar putih dengan cari menu ⌘K, topbar kartu, kontainer isi abu muda radius 28, brand `#5B50F0`, kartu tanpa garis dengan bayangan tipis, stat card dan KPI dengan ikon gradient, bar chart dan progress bar bergaris. Font Plus Jakarta Sans di-*self-host*, Unbounded dihapus. Menu sidebar pindah ke `config/navigation.php`. Komponen baru: `icon`, `stat-card`, `badge`, `modal`, `label`, `input-error`, `empty-state`. |
+| 2.0 | 13 Nov 2026 | Tema C mengikuti screenshot dashboard terang: sidebar putih dengan cari menu dan grup dropdown, topbar kartu, kontainer isi abu muda radius 28, brand `#5B50F0`, kartu tanpa garis dengan bayangan tipis, stat card dan KPI dengan ikon gradient, bar chart dan progress bar bergaris. Font Plus Jakarta Sans di-*self-host*, Unbounded dihapus. Menu sidebar pindah ke `config/navigation.php`. Komponen baru: `icon`, `stat-card`, `badge`, `modal`, `label`, `input-error`, `empty-state`. |

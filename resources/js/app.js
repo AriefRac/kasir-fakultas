@@ -37,17 +37,18 @@ Alpine.data('sidebar', () => ({
     mobileOpen: false,
     menuQuery: '',
     menuLabels: [],
+    openGroups: [],
     init() {
         try {
             this.collapsed = window.localStorage.getItem('sidebar-collapsed') === '1';
+            const storedGroups = JSON.parse(window.localStorage.getItem('sidebar-open-groups') || '[]');
+            this.openGroups = Array.isArray(storedGroups) ? storedGroups : [];
         } catch (e) {
             this.collapsed = false;
+            this.openGroups = [];
         }
         window.addEventListener('keydown', (event) => {
-            if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
-                event.preventDefault();
-                this.focusMenuSearch();
-            } else if (event.key === 'Escape' && this.mobileOpen) {
+            if (event.key === 'Escape' && this.mobileOpen) {
                 this.mobileOpen = false;
             }
         });
@@ -59,13 +60,19 @@ Alpine.data('sidebar', () => ({
     get hasMenuMatch() {
         return this.menuLabels.length === 0 || this.menuLabels.some((label) => this.matchesMenu(label));
     },
-    focusMenuSearch() {
-        if (window.matchMedia('(max-width: 1023px)').matches) {
-            this.mobileOpen = true;
-        } else if (this.collapsed) {
-            this.toggle();
+    /** Grup menu dropdown: terbuka jika dibuka pengguna, sedang mencari, atau sidebar mode ikon. */
+    isGroupOpen(group) {
+        return this.openGroups.includes(group) || this.menuQuery.trim() !== '' || this.collapsed;
+    },
+    toggleGroup(group) {
+        this.openGroups = this.openGroups.includes(group)
+            ? this.openGroups.filter((name) => name !== group)
+            : [...this.openGroups, group];
+        try {
+            window.localStorage.setItem('sidebar-open-groups', JSON.stringify(this.openGroups));
+        } catch (e) {
+            // penyimpanan tidak tersedia, abaikan
         }
-        this.$nextTick(() => this.$refs.menuSearch?.focus());
     },
     toggle() {
         this.collapsed = !this.collapsed;

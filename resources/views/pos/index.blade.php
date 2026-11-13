@@ -1,8 +1,8 @@
 <x-layouts.app title="Kasir" :bleed="true">
-<div x-data="pos(@js($config))" class="flex min-h-[calc(100dvh-7rem)] flex-col overflow-hidden rounded-card bg-surface shadow-soft lg:h-full lg:min-h-0 lg:flex-row">
+<div x-data="pos(@js($config))" class="flex min-h-[calc(100dvh-7rem)] flex-col overflow-clip rounded-card bg-surface shadow-soft lg:h-full lg:min-h-0 lg:flex-row">
 
     {{-- Grid produk --}}
-    <section class="min-w-0 flex-1 overflow-y-auto px-4 py-6 sm:px-6 lg:px-8" aria-labelledby="pos-title">
+    <section class="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain px-4 py-6 sm:px-6 lg:px-8" aria-labelledby="pos-title">
         <div class="flex flex-wrap items-end justify-between gap-4">
             <div>
                 <h1 id="pos-title" class="text-[30px] font-extrabold tracking-[-0.01em]">Kasir</h1>
@@ -73,13 +73,13 @@
     </section>
 
     {{-- Panel keranjang --}}
-    <aside class="flex w-full shrink-0 flex-col border-t border-line bg-surface lg:w-[400px] lg:border-t-0 lg:border-l" aria-labelledby="cart-title">
+    <aside class="flex w-full shrink-0 flex-col border-t border-line bg-surface lg:min-h-0 lg:w-[400px] lg:border-t-0 lg:border-l" aria-labelledby="cart-title">
         <div class="border-b border-line px-6 py-5">
             <h2 id="cart-title" class="text-[20px] font-extrabold">Keranjang</h2>
             <p class="text-caption text-ink-3">Transaksi berjalan · disimpan setelah pembayaran diterima</p>
         </div>
 
-        <div class="flex-1 overflow-y-auto px-6">
+        <div class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-6">
             <template x-if="cart.length === 0">
                 <x-empty icon="shopping-cart" title="Keranjang kosong">Ketuk barang di kiri untuk menambahkan.</x-empty>
             </template>
