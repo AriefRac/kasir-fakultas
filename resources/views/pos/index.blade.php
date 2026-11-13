@@ -130,7 +130,7 @@
     </aside>
 
     {{-- Dialog pilih showcase --}}
-    <div x-show="picker" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-overlay p-4" role="dialog" aria-modal="true" aria-labelledby="picker-title" @keydown.escape.window="picker = null">
+    <div x-show="picker" x-cloak class="fixed inset-0 z-[65] flex items-center justify-center bg-overlay p-4" role="dialog" aria-modal="true" aria-labelledby="picker-title" @keydown.escape.window="picker = null">
         <div x-show="picker" x-transition.duration.150ms x-trap.noscroll="picker" @click.outside="picker = null" class="w-full max-w-[480px] rounded-panel bg-surface p-6 shadow-xl">
             <div class="flex items-start justify-between gap-3">
                 <div>
@@ -163,7 +163,7 @@
     </div>
 
     {{-- Layar pembayaran: menutupi sidebar, tanpa tombol tutup (FR-POS-06) --}}
-    <div x-show="checkout" x-cloak class="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-overlay p-4" role="dialog" aria-modal="true" aria-labelledby="pay-title">
+    <div x-show="checkout" x-cloak class="fixed inset-0 z-[65] flex items-center justify-center overflow-y-auto bg-overlay p-4" role="dialog" aria-modal="true" aria-labelledby="pay-title">
         <div x-show="checkout" x-transition.duration.150ms x-trap.noscroll="checkout && !cancelOpen" class="my-auto w-full max-w-[560px] rounded-panel bg-surface p-6 shadow-xl">
             <template x-if="checkout">
                 <div>
@@ -248,7 +248,7 @@
     </div>
 
     {{-- Modal batalkan (jenis 3: bahaya + alasan wajib) --}}
-    <div x-show="cancelOpen" x-cloak class="fixed inset-0 z-[60] flex items-center justify-center bg-overlay p-4" role="dialog" aria-modal="true" aria-labelledby="cancel-title">
+    <div x-show="cancelOpen" x-cloak class="fixed inset-0 z-[66] flex items-center justify-center bg-overlay p-4" role="dialog" aria-modal="true" aria-labelledby="cancel-title">
         <div x-show="cancelOpen" x-transition.duration.150ms x-trap.noscroll="cancelOpen" @keydown.escape="cancelOpen = false" class="w-full max-w-[440px] rounded-panel bg-surface p-6 shadow-xl">
             <div class="flex items-start gap-3">
                 <span class="flex size-10 shrink-0 items-center justify-center rounded-control bg-danger-soft text-danger"><x-icon name="triangle-alert" class="size-5" /></span>
