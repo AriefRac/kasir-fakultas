@@ -1,0 +1,29 @@
+/* Gaya PDF (DomPDF). Warna mengikuti token design.md; hex sengaja di luar resources/views. */
+@page { margin: 28px 32px 44px 32px; }
+body { font-family: 'DejaVu Sans', sans-serif; font-size: 10px; color: #1D1828; }
+h1 { font-size: 15px; margin: 0 0 2px 0; }
+h2 { font-size: 12px; margin: 14px 0 6px 0; }
+.kop { border-bottom: 2px solid #2A1E47; padding-bottom: 8px; margin-bottom: 12px; }
+.kop table { width: 100%; }
+.kop .unit { font-size: 13px; font-weight: bold; color: #2A1E47; text-transform: uppercase; }
+.kop .addr { color: #4A4458; font-size: 9px; }
+.kop img { height: 40px; }
+.meta { color: #4A4458; font-size: 9px; margin-bottom: 10px; }
+.meta td { padding: 1px 12px 1px 0; }
+table.data { width: 100%; border-collapse: collapse; margin-top: 4px; }
+table.data th { background: #F7F6F3; color: #4A4458; text-align: left; font-size: 9px; padding: 5px 6px; border-bottom: 1px solid #E6E2DA; }
+table.data td { padding: 5px 6px; border-bottom: 1px solid #E6E2DA; vertical-align: top; }
+table.data td.num, table.data th.num { text-align: right; white-space: nowrap; }
+table.data tr.total td { font-weight: bold; border-top: 1px solid #8F889C; background: #F7F6F3; }
+.muted { color: #686277; }
+.bold { font-weight: bold; }
+.flag { color: #8A5300; font-weight: bold; }
+.danger { color: #B3261E; font-weight: bold; }
+.ok { color: #12784A; font-weight: bold; }
+.box { border: 1px solid #E6E2DA; padding: 8px; margin: 8px 0; }
+.box-warning { border: 1px solid #F2D49A; background: #FFF3D6; color: #8A5300; padding: 8px; margin: 8px 0; }
+.sign { width: 100%; margin-top: 28px; }
+.sign td { width: 50%; text-align: center; vertical-align: top; padding-top: 4px; }
+.sign .line { margin: 48px auto 0 auto; width: 70%; border-top: 1px solid #1D1828; padding-top: 3px; }
+.watermark { position: fixed; top: 38%; left: 12%; font-size: 110px; color: #F1F0F4; transform: rotate(-30deg); z-index: -1; font-weight: bold; letter-spacing: 8px; }
+.summary td { padding: 2px 16px 2px 0; }

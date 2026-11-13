@@ -1,0 +1,149 @@
+@import 'tailwindcss';
+
+@source '../views';
+@source '../js';
+@source '../../app/Enums';
+@source '../../storage/framework/views/*.php';
+
+/* Token dari docs/design.md §5 "Token ke Tailwind". Palet bawaan dimatikan (PRD bagian 10). */
+@theme {
+    --color-*: initial;
+    --color-white: #ffffff;
+
+    /* permukaan */
+    --color-page: #f7f6f3;
+    --color-surface: #ffffff;
+    --color-line: #e6e2da;
+
+    /* sidebar */
+    --color-sidebar: #2a1e47;
+    --color-sidebar-line: #4a3d6b;
+    --color-sidebar-text: #c9c0dd;
+    --color-sidebar-label: #9f95b8;
+    --color-sidebar-muted: #b3a9c9;
+
+    /* aksen */
+    --color-primary: #5b2bc4;
+    --color-primary-hover: #4a20a6;
+    --color-primary-soft: #f3eefe;
+    --color-primary-line: #ddd1fa;
+    --color-teal: #0f766e;
+    --color-teal-soft: #e1f3f1;
+
+    /* teks & netral */
+    --color-ink: #1d1828;
+    --color-ink-2: #4a4458;
+    --color-ink-3: #686277;
+    --color-line-input: #8f889c;
+    --color-line-chip: #cbc6d4;
+    --color-neutral-soft: #f1f0f4;
+
+    /* status */
+    --color-success: #12784a;
+    --color-success-soft: #e7f6ee;
+    --color-warning: #8a5300;
+    --color-warning-soft: #fff3d6;
+    --color-warning-line: #f2d49a;
+    --color-danger: #b3261e;
+    --color-danger-soft: #fdecea;
+    --color-danger-line: #e8b4af;
+    --color-danger-tint: #fef5f4;
+    --color-cold: #0b5cad;
+    --color-cold-soft: #e8f1fb;
+
+    /* overlay modal: rgba(29, 24, 40, 0.5) */
+    --color-overlay: rgb(29 24 40 / 0.5);
+
+    /* huruf */
+    --font-sans: 'Plus Jakarta Sans', system-ui, 'Segoe UI', sans-serif;
+    --font-display: 'Unbounded', 'Plus Jakarta Sans', sans-serif;
+    --text-caption: 13px;
+    --text-label: 15px;
+    --text-kpi: 28px;
+    --text-nominal: 64px;
+
+    /* radius */
+    --radius-chip: 6px;
+    --radius-control: 10px;
+    --radius-card: 14px;
+    --radius-panel: 16px;
+    --radius-login: 20px;
+}
+
+@layer base {
+    html {
+        font-family: var(--font-sans);
+    }
+
+    body {
+        background-color: var(--color-page);
+        color: var(--color-ink);
+        font-variant-numeric: tabular-nums;
+        -webkit-font-smoothing: antialiased;
+    }
+
+    [x-cloak] {
+        display: none !important;
+    }
+
+    :focus-visible {
+        outline: 2px solid var(--color-primary);
+        outline-offset: 1px;
+    }
+
+    .on-dark :focus-visible {
+        outline-color: var(--color-white);
+    }
+}
+
+@layer components {
+    .form-label {
+        @apply mb-1.5 block text-label font-semibold text-ink;
+    }
+
+    .form-control {
+        @apply h-12 w-full rounded-control border border-line-input bg-surface px-3.5 text-base text-ink;
+    }
+
+    textarea.form-control {
+        @apply h-auto min-h-24 py-3;
+    }
+
+    .form-control[aria-invalid='true'] {
+        @apply border-2 border-danger;
+    }
+
+    .form-hint {
+        @apply mt-1.5 text-caption text-ink-3;
+    }
+
+    .form-error {
+        @apply mt-1.5 text-caption font-semibold text-danger;
+    }
+
+    .th {
+        @apply border-b border-line bg-page px-4 py-3 text-left text-caption font-bold whitespace-nowrap text-ink-2;
+    }
+
+    .td {
+        @apply border-b border-line px-4 py-3 align-middle text-[15px];
+    }
+
+    .td-num {
+        @apply text-right font-bold whitespace-nowrap;
+    }
+
+    .choice-card {
+        @apply flex min-h-16 cursor-pointer items-center gap-3 rounded-control border border-line-chip bg-surface px-4 py-3;
+    }
+
+    .choice-card:has(input:checked) {
+        @apply border-primary bg-primary-soft;
+        box-shadow: inset 0 0 0 1px var(--color-primary);
+    }
+
+    .choice-card:has(input:focus-visible) {
+        outline: 2px solid var(--color-primary);
+        outline-offset: 1px;
+    }
+}

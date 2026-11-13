@@ -1,0 +1,168 @@
+<?php
+
+namespace App\Services;
+
+use App\Enums\RequestStatus;
+use App\Models\Setting;
+use App\Models\SettingChangeRequest;
+use App\Models\User;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * Pengaturan sistem (FR-SET-01..06). Markup hanya berubah lewat persetujuan Dosen.
+ */
+class Settings
+{
+    /**
+     * Nilai bawaan (PRD 6.11, PLAN M3).
+     *
+     * @var array<string, mixed>
+     */
+    public const DEFAULTS = [
+        'markup_bp' => 1500,
+        'default_cold_fee' => 500,
+        'merchant_nmid' => '',
+        'merchant_name' => '',
+        'reference_digits' => 6,
+        'reference_unique_days' => 90,
+        'payout_cutoff_day' => 5,
+        'payout_cutoff_time' => '00:00',
+        'report_unit_name' => 'Inkubasi FST',
+        'report_address' => 'Fakultas Sains dan Teknologi',
+        'report_signer_name' => '',
+        'report_logo_path' => null,
+        'csv_separator' => ';',
+        'mdr_bp' => 0,
+        'allow_negative_stock' => false,
+    ];
+
+    /** Kunci yang butuh persetujuan Dosen. */
+    public const APPROVAL_KEYS = ['markup_bp'];
+
+    /** @var array<string, mixed>|null */
+    private ?array $cache = null;
+
+    public function __construct(private AuditLogger $audit) {}
+
+    public function get(string $key): mixed
+    {
+        $all = $this->all();
+
+        return array_key_exists($key, $all) ? $all[$key] : null;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function all(): array
+    {
+        if ($this->cache === null) {
+            $stored = Setting::query()->pluck('value', 'key')->all();
+            $this->cache = array_merge(self::DEFAULTS, $stored);
+        }
+
+        return $this->cache;
+    }
+
+    public function markupBp(): int
+    {
+        return (int) $this->get('markup_bp');
+    }
+
+    public function int(string $key): int
+    {
+        return (int) $this->get($key);
+    }
+
+    public function bool(string $key): bool
+    {
+        return (bool) $this->get($key);
+    }
+
+    /**
+     * Simpan pengaturan biasa langsung + audit log (FR-SET, PLAN M3).
+     *
+     * @param  array<string, mixed>  $values
+     */
+    public function update(array $values, User $user): void
+    {
+        DB::transaction(function () use ($values, $user): void {
+            foreach ($values as $key => $value) {
+                if (in_array($key, self::APPROVAL_KEYS, true) || ! array_key_exists($key, self::DEFAULTS)) {
+                    continue;
+                }
+                $old = $this->get($key);
+                if ($old === $value) {
+                    continue;
+                }
+                $this->put($key, $value, $user);
+                $this->audit->log('setting.updated', null, ['key' => $key, 'value' => $old], ['key' => $key, 'value' => $value], $user);
+            }
+        });
+    }
+
+    public function requestMarkupChange(int $newBasisPoints, User $user, ?string $reason): SettingChangeRequest
+    {
+        if (SettingChangeRequest::query()->where('key', 'markup_bp')->where('status', RequestStatus::Requested)->exists()) {
+            throw ValidationException::withMessages(['markup' => 'Masih ada pengajuan markup yang menunggu keputusan Dosen.']);
+        }
+        if ($newBasisPoints === $this->markupBp()) {
+            throw ValidationException::withMessages(['markup' => 'Markup baru sama dengan markup yang berlaku.']);
+        }
+
+        $request = SettingChangeRequest::query()->create([
+            'key' => 'markup_bp',
+            'old_value' => $this->markupBp(),
+            'new_value' => $newBasisPoints,
+            'reason' => $reason,
+            'requested_by' => $user->id,
+            'status' => RequestStatus::Requested,
+        ]);
+        $this->audit->log('setting.markup_requested', $request, ['markup_bp' => $this->markupBp()], ['markup_bp' => $newBasisPoints, 'reason' => $reason], $user);
+
+        return $request;
+    }
+
+    /**
+     * Dosen memutuskan; markup berlaku sejak waktu persetujuan, untuk penjualan setelahnya.
+     */
+    public function decideChange(SettingChangeRequest $request, User $dosen, bool $approve, ?string $note): void
+    {
+        if ($request->status !== RequestStatus::Requested) {
+            throw ValidationException::withMessages(['request' => 'Pengajuan ini sudah diputuskan.']);
+        }
+
+        DB::transaction(function () use ($request, $dosen, $approve, $note): void {
+            $request->fill([
+                'status' => $approve ? RequestStatus::Approved : RequestStatus::Rejected,
+                'decided_by' => $dosen->id,
+                'decided_at' => now(),
+                'decision_note' => $note,
+                'effective_at' => $approve ? now() : null,
+            ])->save();
+
+            if ($approve) {
+                $this->put($request->key, $request->new_value, $dosen);
+            }
+            $this->audit->log(
+                $approve ? 'setting.markup_approved' : 'setting.markup_rejected',
+                $request,
+                ['markup_bp' => $request->old_value],
+                ['markup_bp' => $request->new_value, 'note' => $note],
+                $dosen,
+            );
+        });
+    }
+
+    private function put(string $key, mixed $value, User $user): void
+    {
+        Setting::query()->updateOrCreate(['key' => $key], ['value' => $value, 'updated_by' => $user->id]);
+        $this->cache = null;
+    }
+
+    public function flush(): void
+    {
+        $this->cache = null;
+    }
+}
