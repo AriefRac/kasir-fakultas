@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\PaymentMode;
 use App\Enums\PlacementStatus;
 use App\Enums\RecordStatus;
 use App\Models\PosCheckout;
@@ -14,6 +15,7 @@ use App\Services\Settings;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 /**
@@ -99,12 +101,20 @@ class PosController extends Controller
     {
         Gate::authorize('use-pos');
         $data = $request->validate([
-            'payments' => ['required', 'array', 'min:1', 'max:5'],
+            'mode' => ['required', Rule::enum(PaymentMode::class)],
+            'received_amount' => ['nullable', 'required_if:mode,overpaid', 'integer', 'min:1'],
+            'payments' => ['nullable', 'array', 'max:5'],
             'payments.*.amount' => ['required', 'integer', 'min:1'],
-        ], [], ['payments.*.amount' => 'nominal']);
+        ], [], ['mode' => 'jenis konfirmasi', 'received_amount' => 'nominal masuk', 'payments.*.amount' => 'nominal']);
 
-        $payments = array_map(fn (array $payment): array => ['amount' => (int) $payment['amount']], $data['payments']);
-        $transaction = $this->checkouts->confirm($checkout, $request->user(), $payments);
+        $payments = array_map(fn (array $payment): array => ['amount' => (int) $payment['amount']], $data['payments'] ?? []);
+        $transaction = $this->checkouts->confirm(
+            $checkout,
+            $request->user(),
+            PaymentMode::from($data['mode']),
+            isset($data['received_amount']) ? (int) $data['received_amount'] : null,
+            $payments,
+        );
 
         return response()->json([
             'transaction' => $transaction->number,

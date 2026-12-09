@@ -171,7 +171,7 @@ class PayoutService
                 $received = $transaction->payments
                     ->filter(fn ($p) => $p->recon_status === ReconStatus::Matched && $p->mutation !== null)
                     ->sum(fn ($p) => $p->mutation->amount);
-                $totals['qris_in'] += (int) $received - (int) ($transaction->overpayment->amount ?? 0) - $mdr;
+                $totals['qris_in'] += (int) $received - (int) ($transaction->overpayment->excess_amount ?? 0) - $mdr;
             }
 
             foreach ($claims as $claim) {

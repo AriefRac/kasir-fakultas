@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Enums\PaymentMode;
 use App\Enums\PlacementStatus;
 use App\Enums\RecordStatus;
 use App\Enums\Role;
@@ -115,7 +116,7 @@ class DemoSeeder extends Seeder
                 Carbon::setTestNow($at);
                 $items = array_map(fn ($line) => ['placement_id' => $placements[$line[0]]->id, 'qty' => $line[1]], $basket);
                 $open = $checkout->open($cashier, $items);
-                $checkout->confirm($open, $cashier, [['amount' => $open->total]]);
+                $checkout->confirm($open, $cashier, PaymentMode::Exact);
             }
         }
 

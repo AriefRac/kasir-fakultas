@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\PaymentMode;
 use App\Models\Payment;
 use App\Models\Placement;
 use App\Models\Product;
@@ -65,7 +66,7 @@ function placementWithStock(int $baseSellingPrice = 5000, ?Showcase $showcase = 
 }
 
 /**
- * Jual lewat alur POS lengkap: Bayar lalu Pembayaran diterima.
+ * Jual lewat alur POS lengkap: Bayar lalu Nominal Pas, atau Nominal Kelebihan jika jumlah pembayaran > total.
  *
  * @param  list<array{0: Placement, 1: int}>  $lines
  * @param  list<array{amount:int}>|null  $payments
@@ -74,9 +75,14 @@ function sell(User $cashier, array $lines, ?array $payments = null): Transaction
 {
     $service = app(CheckoutService::class);
     $checkout = $service->open($cashier, array_map(fn ($l) => ['placement_id' => $l[0]->id, 'qty' => $l[1]], $lines));
-    $payments ??= [['amount' => $checkout->total]];
+    if ($payments === null) {
+        return $service->confirm($checkout, $cashier, PaymentMode::Exact);
+    }
+    $received = array_sum(array_column($payments, 'amount'));
 
-    return $service->confirm($checkout, $cashier, $payments);
+    return $received > $checkout->total
+        ? $service->confirm($checkout, $cashier, PaymentMode::Overpaid, $received, $payments)
+        : $service->confirm($checkout, $cashier, PaymentMode::Exact, null, $payments);
 }
 
 /**

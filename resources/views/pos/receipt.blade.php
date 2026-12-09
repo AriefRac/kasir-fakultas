@@ -9,7 +9,7 @@
         @include('pos.partials.receipt', ['transaction' => $transaction])
 
         @if ($transaction->overpayment)
-            <x-alert tone="info" class="max-w-md text-left">Kelebihan bayar {{ rupiah($transaction->overpayment->amount) }} dicatat. Catat kontak pembeli agar Admin bisa mentransfernya kembali.</x-alert>
+            <x-alert tone="info" class="max-w-md text-left">Nominal masuk {{ rupiah($transaction->overpayment->received_amount) }}, kelebihan {{ rupiah($transaction->overpayment->excess_amount) }} dicatat. Catat kontak pembeli agar Admin bisa mentransfernya kembali.</x-alert>
         @endif
 
         <div class="flex flex-wrap justify-center gap-3">

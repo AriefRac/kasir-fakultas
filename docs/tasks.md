@@ -92,7 +92,7 @@ Task 8 tidak bergantung pada task lain selain 0, jadi bisa dikerjakan kapan saja
   - tes: ubah `tests/Feature/PosTest.php`: konfirmasi berhasil tanpa `reference_number`; field `reference_number` yang dikirim diabaikan; tidak ada lagi penolakan nomor ganda; log pembatalan tidak memuat nomor referensi. Ubah `SettingsTest.php` (pengaturan `reference_digits`, `reference_unique_days` hilang), `ReportTest.php` (LAP-01 tanpa kolom referensi), `PagesTest.php`.
   - kode: migrasi `000004` (`pos_checkouts.reference_number`, `payments.reference_number`, `payments.duplicate_approved_by`), `app/Services/CheckoutService.php` (hapus `duplicateReferences`), `app/Services/Settings.php`, `AppServiceProvider` (gate `approve-duplicate-reference`), `PosController`, `TransactionController`, `SettingController`, `app/Models/Payment.php`, `Transaction.php`, `resources/js/pos.js`, view `pos/index`, `pos/partials/receipt`, `audit/cancellations`, `transactions/show`, `settings/edit`, `tests/Pest.php` (helper), `config/audit.php`.
 
-- [ ] **6. ⚑ Tombol Nominal Pas vs Nominal Kelebihan** (FR-POS-08, PRD 9.3 langkah 5; design §4.2, §4.3, §6.1, §7.3 `overpayments`, TD-5, D3)
+- [x] **6. ⚑ Tombol Nominal Pas vs Nominal Kelebihan** (FR-POS-08, PRD 9.3 langkah 5; design §4.2, §4.3, §6.1, §7.3 `overpayments`, TD-5, D3)
   - tes: tambah di `tests/Feature/PosTest.php`:
     - `mode=exact` dengan Σ pembayaran = total → LUNAS, tanpa `overpayments`.
     - `mode=exact` dengan Σ ≠ total → ditolak (422).

@@ -1,6 +1,8 @@
 <?php
 
 use App\Enums\CheckoutStatus;
+use App\Enums\OverpaymentStatus;
+use App\Enums\PaymentMode;
 use App\Models\AuditLog;
 use App\Models\Overpayment;
 use App\Models\PosCheckout;
@@ -64,7 +66,7 @@ it('ignores price changes made after Bayar', function () {
 
     $checkout = $service->open($kasir, [['placement_id' => $placement->id, 'qty' => 1]]);
     $placement->product->update(['base_selling_price' => 9000]);
-    $transaction = $service->confirm($checkout, $kasir, [['amount' => 5000]]);
+    $transaction = $service->confirm($checkout, $kasir, PaymentMode::Exact);
 
     expect($transaction->total)->toBe(5000)->and($transaction->items->first()->base_selling_price)->toBe(5000);
 });
@@ -77,7 +79,7 @@ it('keeps the commission locked at Bayar even if a new commission is approved be
 
     $settings = app(Settings::class);
     $settings->decideChange($settings->requestCommissionChange(2000, admin(), 'Naik'), dosen(), true, null);
-    $transaction = $service->confirm($checkout, $kasir, [['amount' => 5000]]);
+    $transaction = $service->confirm($checkout, $kasir, PaymentMode::Exact);
 
     expect($transaction->items->first()->only(['commission_bp', 'commission_unit', 'supplier_net_unit']))
         ->toBe(['commission_bp' => 1500, 'commission_unit' => 750, 'supplier_net_unit' => 4250])
@@ -93,7 +95,7 @@ it('never sends commission or supplier net to the cashier', function () {
     foreach (['commission', 'supplier_net', '3673', '648'] as $needle) {
         expect($open->getContent())->not->toContain($needle);
     }
-    $transaction = app(CheckoutService::class)->confirm(PosCheckout::query()->findOrFail($open->json('checkout.id')), $kasir, [['amount' => 4321]]);
+    $transaction = app(CheckoutService::class)->confirm(PosCheckout::query()->findOrFail($open->json('checkout.id')), $kasir, PaymentMode::Exact);
 
     foreach ([route('pos.index'), route('pos.receipt', $transaction), route('transactions.index'), route('transactions.show', $transaction)] as $url) {
         $response = $this->actingAs($kasir)->get($url)->assertOk();
@@ -112,8 +114,8 @@ it('confirms still when stock has gone negative after Bayar', function () {
 
     $ca = $service->open($a, [['placement_id' => $placement->id, 'qty' => 1]]);
     $cb = $service->open($b, [['placement_id' => $placement->id, 'qty' => 1]]);
-    $service->confirm($ca, $a, [['amount' => $ca->total]]);
-    $service->confirm($cb, $b, [['amount' => $cb->total]]);
+    $service->confirm($ca, $a, PaymentMode::Exact);
+    $service->confirm($cb, $b, PaymentMode::Exact);
 
     expect($placement->refresh()->stock)->toBe(-1);
 });
@@ -123,10 +125,10 @@ it('confirms a payment without any reference number and ignores one if sent', fu
     $kasir = kasir();
     $first = app(CheckoutService::class)->open($kasir, [['placement_id' => $placement->id, 'qty' => 1]]);
 
-    $this->actingAs($kasir)->postJson(route('pos.confirm', $first), ['payments' => [['amount' => 5000]]])->assertOk();
+    $this->actingAs($kasir)->postJson(route('pos.confirm', $first), ['mode' => 'exact', 'payments' => [['amount' => 5000]]])->assertOk();
 
     $second = app(CheckoutService::class)->open($kasir, [['placement_id' => $placement->id, 'qty' => 1]]);
-    $this->actingAs($kasir)->postJson(route('pos.confirm', $second), ['payments' => [['amount' => 5000]]])->assertOk();
+    $this->actingAs($kasir)->postJson(route('pos.confirm', $second), ['mode' => 'exact', 'payments' => [['amount' => 5000, 'reference_number' => '777777']]])->assertOk();
 
     expect(Transaction::query()->count())->toBe(2)
         ->and(Schema::hasColumn('payments', 'reference_number'))->toBeFalse()
@@ -146,21 +148,61 @@ it('accepts two identical amounts in a row without asking for an admin', functio
     expect(Transaction::query()->count())->toBe(2)->and(AuditLog::query()->where('action', 'payment.duplicate_approved')->exists())->toBeFalse();
 });
 
-it('needs a second payment when underpaid and records overpayment', function () {
+it('saves Nominal Pas without an overpayment and rejects it when the sum is not the total', function () {
+    $placement = placementWithStock(5000, stock: 5);
+    $kasir = kasir();
+    $checkout = app(CheckoutService::class)->open($kasir, [['placement_id' => $placement->id, 'qty' => 1]]);
+    $url = route('pos.confirm', $checkout);
+
+    $this->actingAs($kasir)->postJson($url, ['mode' => 'exact', 'payments' => [['amount' => 6000]]])->assertUnprocessable()->assertJsonValidationErrors('payments');
+    $this->actingAs($kasir)->postJson($url, ['mode' => 'exact', 'payments' => [['amount' => 4000]]])->assertUnprocessable()->assertJsonValidationErrors('payments');
+    $this->actingAs($kasir)->postJson($url, ['mode' => 'exact'])->assertOk();
+
+    $transaction = Transaction::query()->firstOrFail();
+    expect($transaction->payments->pluck('amount')->all())->toBe([5000])
+        ->and(Overpayment::query()->count())->toBe(0);
+});
+
+it('records Nominal Kelebihan with the received amount and the excess as an open overpayment', function () {
+    $placement = placementWithStock(18500, stock: 5);
+    $kasir = kasir();
+    $checkout = app(CheckoutService::class)->open($kasir, [['placement_id' => $placement->id, 'qty' => 1]]);
+    $url = route('pos.confirm', $checkout);
+
+    $this->actingAs($kasir)->postJson($url, ['mode' => 'overpaid', 'received_amount' => 18500])->assertUnprocessable()->assertJsonValidationErrors('received_amount');
+    $this->actingAs($kasir)->postJson($url, ['mode' => 'overpaid', 'received_amount' => 15000])->assertUnprocessable()->assertJsonValidationErrors('received_amount');
+    $this->actingAs($kasir)->postJson($url, ['mode' => 'overpaid'])->assertUnprocessable()->assertJsonValidationErrors('received_amount');
+    $this->actingAs($kasir)->postJson($url, ['mode' => 'overpaid', 'received_amount' => 20000, 'total' => 1])->assertOk();
+
+    $transaction = Transaction::query()->firstOrFail();
+    $overpayment = $transaction->overpayment;
+    expect($transaction->total)->toBe(18500)
+        ->and($transaction->payments->pluck('amount')->all())->toBe([20000])
+        ->and($overpayment->received_amount)->toBe(20000)
+        ->and($overpayment->excess_amount)->toBe(1500)
+        ->and($overpayment->status)->toBe(OverpaymentStatus::Open);
+});
+
+it('accepts a second payment for the rest when the buyer underpaid', function () {
     $placement = placementWithStock(2500, stock: 5);
     $kasir = kasir();
-    $service = app(CheckoutService::class);
+    $checkout = app(CheckoutService::class)->open($kasir, [['placement_id' => $placement->id, 'qty' => 1]]);
+    $url = route('pos.confirm', $checkout);
 
-    $checkout = $service->open($kasir, [['placement_id' => $placement->id, 'qty' => 1]]);
-    $this->actingAs($kasir)->postJson(route('pos.confirm', $checkout), ['payments' => [['amount' => 2300]]])
-        ->assertJsonValidationErrors('payments');
-    $this->actingAs($kasir)->postJson(route('pos.confirm', $checkout), ['payments' => [
-        ['amount' => 2300], ['amount' => 200],
-    ]])->assertOk();
-    expect(Transaction::query()->firstOrFail()->payments)->toHaveCount(2);
+    $this->actingAs($kasir)->postJson($url, ['mode' => 'exact', 'payments' => [['amount' => 2300]]])->assertJsonValidationErrors('payments');
+    $this->actingAs($kasir)->postJson($url, ['mode' => 'exact', 'payments' => [['amount' => 2300], ['amount' => 200]]])->assertOk();
 
-    $over = sell($kasir, [[$placement, 1]], [['amount' => 3000]]);
-    expect(Overpayment::query()->where('transaction_id', $over->id)->value('amount'))->toBe(500);
+    expect(Transaction::query()->firstOrFail()->payments->pluck('amount')->all())->toBe([2300, 200])
+        ->and(Overpayment::query()->count())->toBe(0);
+});
+
+it('rejects a missing or unknown payment mode', function () {
+    $placement = placementWithStock(stock: 5);
+    $kasir = kasir();
+    $checkout = app(CheckoutService::class)->open($kasir, [['placement_id' => $placement->id, 'qty' => 1]]);
+
+    $this->actingAs($kasir)->postJson(route('pos.confirm', $checkout), ['payments' => [['amount' => 5000]]])->assertJsonValidationErrors('mode');
+    $this->actingAs($kasir)->postJson(route('pos.confirm', $checkout), ['mode' => 'lebih'])->assertJsonValidationErrors('mode');
 });
 
 it('requires a reason to cancel after Bayar and logs the cart', function () {
@@ -169,7 +211,7 @@ it('requires a reason to cancel after Bayar and logs the cart', function () {
     $checkout = app(CheckoutService::class)->open($kasir, [['placement_id' => $placement->id, 'qty' => 2]]);
 
     $this->actingAs($kasir)->postJson(route('pos.cancel', $checkout), ['reason' => ''])->assertJsonValidationErrors('reason');
-    $this->actingAs($kasir)->postJson(route('pos.cancel', $checkout), ['reason' => 'Pembeli batal'])->assertOk();
+    $this->actingAs($kasir)->postJson(route('pos.cancel', $checkout), ['reason' => 'Pembeli batal', 'reference_number' => '445566'])->assertOk();
 
     $log = AuditLog::query()->where('action', 'pos.cancelled')->firstOrFail();
     expect($checkout->refresh()->status)->toBe(CheckoutStatus::Cancelled)

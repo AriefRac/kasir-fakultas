@@ -7,10 +7,11 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * Kelebihan bayar: utang ke pembeli, di luar invarian (PLAN D3).
+ * Kelebihan bayar dari tombol Nominal Kelebihan: utang ke pembeli, di luar invarian (D3).
  *
  * @property int $id
- * @property int $amount
+ * @property int $received_amount
+ * @property int $excess_amount
  * @property OverpaymentStatus $status
  * @property-read Transaction $transaction
  */
@@ -21,7 +22,8 @@ class Overpayment extends Model
     protected function casts(): array
     {
         return [
-            'amount' => 'integer',
+            'received_amount' => 'integer',
+            'excess_amount' => 'integer',
             'status' => OverpaymentStatus::class,
             'returned_at' => 'datetime',
         ];

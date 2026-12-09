@@ -186,14 +186,14 @@
                     </details>
 
                     <div class="mt-5 space-y-3">
-                        <p class="text-[15px] text-ink-2">Periksa nominal yang masuk di aplikasi merchant atau bukti bayar di HP pembeli. Nomor referensi tidak perlu diisi.</p>
+                        <p class="text-[15px] text-ink-2">Periksa nominal yang masuk di aplikasi merchant atau bukti bayar di HP pembeli, isi di bawah, lalu tekan Nominal Pas atau Nominal Kelebihan. Nomor referensi tidak perlu diisi.</p>
                         <template x-for="(payment, index) in payments" :key="index">
                             <div class="grid grid-cols-[1fr_auto] items-end gap-3">
                                 <div>
                                     <label :for="'payment-amount-' + index" class="form-label" x-text="index === 0 ? 'Nominal masuk' : 'Pembayaran ke-' + (index + 1)"></label>
                                     <div class="relative">
                                         <span class="pointer-events-none absolute inset-y-0 left-3.5 flex items-center font-bold text-ink-2">Rp</span>
-                                        <input :id="'payment-amount-' + index" type="text" inputmode="numeric" class="form-control pl-11 font-bold" :value="formatAmount(payment)" @input="setAmount(payment, $event)" @keydown.enter.prevent="confirm()" :aria-invalid="invalidField === 'payment-amount-' + index">
+                                        <input :id="'payment-amount-' + index" type="text" inputmode="numeric" class="form-control pl-11 font-bold" :value="formatAmount(payment)" @input="setAmount(payment, $event)" @keydown.enter.prevent="confirm(remaining < 0 ? 'overpaid' : 'exact')" :aria-invalid="invalidField === 'payment-amount-' + index">
                                     </div>
                                 </div>
                                 <div>
@@ -207,7 +207,7 @@
                             <x-button variant="soft" size="sm" type="button" icon="plus" id="add-payment" @click="addPayment(); clearInvalid('add-payment')">Tambah pembayaran</x-button>
                         </div>
                         <div x-show="remaining < 0" class="flex items-center gap-2 rounded-control border border-primary-line bg-primary-soft px-4 py-3 text-ink-2" role="status">
-                            <x-icon name="info" class="size-[18px]" /> Lebih <b x-text="rupiah(-remaining)"></b>. Kelebihan dicatat dan Admin mentransfernya kembali ke pembeli.
+                            <x-icon name="info" class="size-[18px]" /> Lebih <b x-text="rupiah(-remaining)"></b>. Tekan Nominal Kelebihan: selisihnya dicatat dan Admin mentransfernya kembali ke pembeli.
                         </div>
                         <div x-show="remaining === 0" class="flex items-center gap-2 text-[15px] font-bold text-success" role="status">
                             <x-icon name="check" class="size-[18px]" /> Nominal pas.
@@ -222,10 +222,13 @@
 
                     <div class="mt-6 flex flex-wrap items-center justify-between gap-3">
                         <x-button variant="danger" size="xl" type="button" @click="openCancel()">Batalkan transaksi</x-button>
-                        <button type="button" @click="confirm()" :aria-busy="busy"
-                                class="inline-flex h-[60px] flex-1 items-center justify-center gap-2 rounded-control bg-primary px-6 text-[17px] font-bold text-white hover:bg-primary-hover sm:flex-none">
-                            <x-icon name="check" class="size-5" /> Pembayaran diterima
-                        </button>
+                        <div class="flex flex-1 flex-wrap justify-end gap-3">
+                            <x-button variant="secondary" size="xl" type="button" id="confirm-overpaid" @click="confirm('overpaid')" ::aria-busy="busy">Nominal Kelebihan</x-button>
+                            <button type="button" id="confirm-exact" @click="confirm('exact')" :aria-busy="busy"
+                                    class="inline-flex h-[60px] flex-1 items-center justify-center gap-2 rounded-control bg-primary px-6 text-[17px] font-bold text-white hover:bg-primary-hover sm:flex-none">
+                                <x-icon name="check" class="size-5" /> Nominal Pas
+                            </button>
+                        </div>
                     </div>
                 </div>
             </template>
@@ -239,7 +242,7 @@
                 <span class="flex size-10 shrink-0 items-center justify-center rounded-control bg-danger-soft text-danger"><x-icon name="triangle-alert" class="size-5" /></span>
                 <div>
                     <h2 id="cancel-title" class="text-[18px] font-extrabold">Batalkan transaksi <span x-text="checkout ? rupiah(checkout.total) : ''"></span>?</h2>
-                    <p class="mt-1 text-[15px] text-ink-2">Keranjang direset dan transaksi tidak disimpan. Pembatalan dicatat di audit log beserta isi keranjang, total, dan no. referensi jika sudah diisi. Jika pembeli sudah membayar, jangan batalkan.</p>
+                    <p class="mt-1 text-[15px] text-ink-2">Keranjang direset dan transaksi tidak disimpan. Pembatalan dicatat di audit log beserta isi keranjang dan total. Jika pembeli sudah membayar, jangan batalkan.</p>
                 </div>
             </div>
             <div class="mt-4">

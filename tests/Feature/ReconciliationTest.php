@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\MutationStatus;
+use App\Enums\OverpaymentStatus;
 use App\Enums\ReconDayStatus;
 use App\Enums\TransactionStatus;
 use App\Models\AuditLog;
@@ -10,7 +11,9 @@ use App\Models\UnfundedClaim;
 use App\Services\CheckoutService;
 use App\Services\PayoutService;
 use App\Services\ReconciliationService;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 
 it('shows the difference between merchant total and system total and closes only when every payment is checked', function () {
@@ -106,4 +109,23 @@ it('filters the cashier cancellation log by amount', function () {
     $service->cancel($service->open($kasir, [['placement_id' => $placement->id, 'qty' => 2]]), $kasir, 'Batal B');
 
     $this->actingAs(dosen())->get(route('audit.cancellations', ['amount' => '10000']))->assertOk()->assertSee('Batal B')->assertDontSee('Batal A');
+});
+
+it('lets only admin mark an overpayment as returned, with transfer proof', function () {
+    Storage::fake('local');
+    $placement = placementWithStock(18500, stock: 5);
+    $transaction = sell(kasir(), [[$placement, 1]], [['amount' => 20000]]);
+    $overpayment = $transaction->overpayment;
+
+    $this->actingAs(kasir())->post(route('overpayments.return', $overpayment), ['proof' => UploadedFile::fake()->image('bukti.jpg')])->assertForbidden();
+    $this->actingAs(admin())->post(route('overpayments.return', $overpayment), [])->assertSessionHasErrors('proof');
+    $this->actingAs(admin())->post(route('overpayments.return', $overpayment), ['buyer_contact' => '0812xxxx', 'proof' => UploadedFile::fake()->image('bukti.jpg')])->assertRedirect();
+
+    $overpayment->refresh();
+    expect($overpayment->status)->toBe(OverpaymentStatus::Returned)
+        ->and($overpayment->proof_path)->not->toBeNull()
+        ->and(AuditLog::query()->where('action', 'overpayment.returned')->value('after'))->toMatchArray(['status' => 'returned', 'excess_amount' => 1500]);
+    Storage::disk('local')->assertExists($overpayment->proof_path);
+
+    $this->actingAs(admin())->get(route('overpayments.index'))->assertOk()->assertSee('Rp20.000')->assertSee('Rp1.500');
 });

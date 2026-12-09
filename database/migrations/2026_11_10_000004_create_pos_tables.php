@@ -84,8 +84,9 @@ return new class extends Migration
 
         Schema::create('overpayments', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('transaction_id')->constrained()->cascadeOnDelete();
-            $table->unsignedBigInteger('amount');
+            $table->foreignId('transaction_id')->unique()->constrained()->cascadeOnDelete();
+            $table->unsignedBigInteger('received_amount');
+            $table->unsignedBigInteger('excess_amount');
             $table->string('buyer_contact')->nullable();
             $table->string('status', 20)->default('open');
             $table->foreignId('returned_by')->nullable()->constrained('users')->nullOnDelete();

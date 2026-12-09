@@ -276,7 +276,7 @@ export default (config) => ({
      *
      * @returns {{id: string, message: string}|null}
      */
-    firstMissing() {
+    firstMissing(mode) {
         for (let i = 0; i < this.payments.length; i++) {
             const p = this.payments[i];
             if (Number(digitsOnly(p.amount)) <= 0) {
@@ -286,15 +286,24 @@ export default (config) => ({
         if (this.remaining > 0) {
             return { id: 'add-payment', message: 'Pembayaran kurang ' + rupiah(this.remaining) + '. Tambahkan pembayaran kedua untuk sisanya.' };
         }
+        if (mode === 'exact' && this.remaining < 0) {
+            return { id: 'confirm-overpaid', message: 'Nominal masuk lebih ' + rupiah(-this.remaining) + ' dari total. Tekan Nominal Kelebihan.' };
+        }
+        if (mode === 'overpaid' && this.remaining === 0) {
+            return { id: 'payment-amount-0', message: 'Isi nominal yang benar-benar masuk. Jika pas dengan total, tekan Nominal Pas.' };
+        }
 
         return null;
     },
 
-    async confirm() {
+    /**
+     * @param {'exact'|'overpaid'} mode Nominal Pas atau Nominal Kelebihan (FR-POS-08).
+     */
+    async confirm(mode) {
         if (this.busy) {
             return;
         }
-        const missing = this.firstMissing();
+        const missing = this.firstMissing(mode);
         if (missing) {
             this.focusField(missing.id, missing.message);
             return;
@@ -302,8 +311,12 @@ export default (config) => ({
         this.invalidField = null;
         this.busy = true;
         const body = {
+            mode,
             payments: this.payments.map((p) => ({ amount: Number(digitsOnly(p.amount)) })),
         };
+        if (mode === 'overpaid') {
+            body.received_amount = this.paidSum;
+        }
         const result = await this.request(this.routes.confirm.replace('__ID__', this.checkout.id), body);
         this.busy = false;
         if (!result.ok) {

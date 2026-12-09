@@ -59,7 +59,7 @@
                     @endforeach
                 </ul>
                 @if ($transaction->overpayment)
-                    <div class="mt-4 border-t border-line pt-3 text-[15px]">Kelebihan bayar <b>{{ rupiah($transaction->overpayment->amount) }}</b> · <x-status :value="$transaction->overpayment->status" /></div>
+                    <div class="mt-4 border-t border-line pt-3 text-[15px]">Kelebihan bayar <b>{{ rupiah($transaction->overpayment->excess_amount) }}</b> dari {{ rupiah($transaction->overpayment->received_amount) }} · <x-status :value="$transaction->overpayment->status" /></div>
                 @endif
             </x-card>
 

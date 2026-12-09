@@ -45,7 +45,7 @@ class OverpaymentController extends Controller
             'returned_at' => now(),
             'proof_path' => $request->file('proof')->store('overpayment-proofs', 'local'),
         ])->save();
-        $audit->log('overpayment.returned', $overpayment, ['status' => 'open'], ['status' => 'returned', 'amount' => $overpayment->amount]);
+        $audit->log('overpayment.returned', $overpayment, ['status' => 'open'], ['status' => 'returned', 'excess_amount' => $overpayment->excess_amount]);
 
         return back()->with('status', 'Kelebihan bayar ditandai sudah dikembalikan.');
     }

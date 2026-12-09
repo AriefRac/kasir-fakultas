@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Enums\CheckoutStatus;
 use App\Enums\OverpaymentStatus;
+use App\Enums\PaymentMode;
 use App\Enums\PlacementStatus;
 use App\Enums\ReconStatus;
 use App\Enums\RecordStatus;
@@ -111,15 +112,19 @@ class CheckoutService
     }
 
     /**
-     * Kasir menekan "Pembayaran diterima" (FR-POS-05, FR-POS-08).
+     * Kasir menekan "Nominal Pas" atau "Nominal Kelebihan" (FR-POS-05, FR-POS-08, design §6.1).
      *
+     * Nominal Pas: jumlah pembayaran harus sama dengan total (tanpa pembayaran = satu pembayaran
+     * sebesar total; kurang bayar diisi dengan pembayaran kedua). Nominal Kelebihan: nominal masuk
+     * harus lebih dari total, selisihnya dicatat di overpayments (D3). Total selalu dari pos_checkouts.
      * Tanpa nomor referensi (PRD v2.0 §2.3 no. 5): kecocokan dana dicek saat rekonsiliasi.
      *
      * @param  list<array<string, mixed>>  $payments  [{amount}]
      */
-    public function confirm(PosCheckout $checkout, User $user, array $payments): Transaction
+    public function confirm(PosCheckout $checkout, User $user, PaymentMode $mode, ?int $receivedAmount = null, array $payments = []): Transaction
     {
         $this->assertOwnOpen($checkout, $user);
+        $total = $checkout->total;
 
         $clean = [];
         foreach ($payments as $index => $payment) {
@@ -129,18 +134,29 @@ class CheckoutService
             }
             $clean[] = ['amount' => $amount];
         }
-        if ($clean === []) {
-            throw ValidationException::withMessages(['payments' => 'Isi minimal satu pembayaran.']);
+
+        if ($mode === PaymentMode::Overpaid) {
+            if ($receivedAmount === null || $receivedAmount <= $total) {
+                throw ValidationException::withMessages(['received_amount' => 'Nominal masuk harus lebih dari total '.rupiah($total).'. Jika pas, pakai tombol Nominal Pas.']);
+            }
+            $clean = $clean === [] ? [['amount' => $receivedAmount]] : $clean;
+            if (array_sum(array_column($clean, 'amount')) !== $receivedAmount) {
+                throw ValidationException::withMessages(['payments' => 'Jumlah pembayaran harus sama dengan nominal masuk '.rupiah($receivedAmount).'.']);
+            }
+        } else {
+            $clean = $clean === [] ? [['amount' => $total]] : $clean;
+            $sum = array_sum(array_column($clean, 'amount'));
+            if ($sum < $total) {
+                throw ValidationException::withMessages(['payments' => 'Pembayaran kurang '.rupiah($total - $sum).'. Tambahkan pembayaran kedua untuk sisanya.']);
+            }
+            if ($sum > $total) {
+                throw ValidationException::withMessages(['payments' => 'Nominal masuk lebih dari total '.rupiah($total).'. Pakai tombol Nominal Kelebihan.']);
+            }
         }
 
         $paid = array_sum(array_column($clean, 'amount'));
-        if ($paid < $checkout->total) {
-            throw ValidationException::withMessages([
-                'payments' => 'Pembayaran kurang '.rupiah($checkout->total - $paid).'. Tambahkan pembayaran kedua untuk sisanya.',
-            ]);
-        }
 
-        return DB::transaction(function () use ($checkout, $user, $clean, $paid): Transaction {
+        return DB::transaction(function () use ($checkout, $user, $mode, $clean, $paid): Transaction {
             $locked = PosCheckout::query()->lockForUpdate()->findOrFail($checkout->id);
             if ($locked->status !== CheckoutStatus::Open) {
                 throw new ConflictException('Transaksi ini sudah tidak berjalan.');
@@ -202,7 +218,8 @@ class CheckoutService
 
             if ($paid > $locked->total) {
                 $transaction->overpayment()->create([
-                    'amount' => $paid - $locked->total,
+                    'received_amount' => $paid,
+                    'excess_amount' => $paid - $locked->total,
                     'status' => OverpaymentStatus::Open,
                 ]);
             }
@@ -215,6 +232,7 @@ class CheckoutService
             $this->audit->log('payment.confirmed', $transaction, null, [
                 'number' => $transaction->number,
                 'total' => $transaction->total,
+                'mode' => $mode->value,
                 'payments' => $clean,
                 'overpayment' => max(0, $paid - $locked->total),
             ], $user);
