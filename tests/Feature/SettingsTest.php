@@ -12,7 +12,7 @@ it('has the documented defaults', function () {
         ->and($settings->int('reference_unique_days'))->toBe(90)
         ->and($settings->int('payout_cutoff_day'))->toBe(5)
         ->and($settings->get('payout_cutoff_time'))->toBe('00:00')
-        ->and($settings->markupBp())->toBe(1500);
+        ->and($settings->commissionBp())->toBe(1500);
 });
 
 it('saves ordinary settings immediately with an audit log', function () {
@@ -35,12 +35,13 @@ it('applies a markup change only after dosen approval', function () {
     $this->actingAs($admin)->post(route('settings.markup'), ['markup_percent' => 20, 'reason' => 'Biaya naik'])->assertRedirect();
     $request = SettingChangeRequest::query()->firstOrFail();
     expect($request->status)->toBe(RequestStatus::Requested)
-        ->and($placement->fresh()->sellingPrice())->toBe(4600);
+        ->and($placement->fresh()->pricing()['commission_unit'])->toBe(600);
 
     $this->actingAs($admin)->post(route('approvals.markup', $request), ['decision' => 'approve'])->assertForbidden();
     $this->actingAs(dosen())->post(route('approvals.markup', $request), ['decision' => 'approve'])->assertRedirect();
 
     app(Settings::class)->flush();
     expect($request->refresh()->effective_at)->not->toBeNull()
-        ->and($placement->fresh()->sellingPrice())->toBe(4800);
+        ->and($placement->fresh()->pricing()['commission_unit'])->toBe(800)
+        ->and($placement->fresh()->sellingPrice())->toBe(4000);
 });

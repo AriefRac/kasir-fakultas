@@ -20,13 +20,13 @@ it('shows the difference between merchant total and system total and closes only
     $service = app(ReconciliationService::class);
 
     $day = $service->day(today());
-    $service->setMerchantTotal($day, 10000, $admin);
-    expect($day->refresh()->difference())->toBe(10000 - 11500);
+    $service->setMerchantTotal($day, 9000, $admin);
+    expect($day->refresh()->difference())->toBe(9000 - 10000);
 
     expect(fn () => $service->close($day, $admin))->toThrow(ValidationException::class);
 
     $service->matchPayment($transaction->payments->first(), $admin);
-    $service->setMerchantTotal($day, 11500, $admin);
+    $service->setMerchantTotal($day, 10000, $admin);
     $service->close($day->refresh(), $admin);
     expect($day->refresh()->status)->toBe(ReconDayStatus::Closed);
 });
@@ -77,7 +77,7 @@ it('lets admin propose and dosen approve TANPA_DANA; full amount sets the status
     $stockBefore = $placement->refresh()->stock;
 
     $this->actingAs(admin())->post(route('unfunded.store', $transaction), ['amount' => '20.000', 'reason' => 'x'])->assertSessionHasErrors('amount');
-    $this->actingAs(admin())->post(route('unfunded.store', $transaction), ['amount' => '11.500', 'reason' => 'Bukti bayar palsu'])->assertRedirect();
+    $this->actingAs(admin())->post(route('unfunded.store', $transaction), ['amount' => '10.000', 'reason' => 'Bukti bayar palsu'])->assertRedirect();
     $claim = UnfundedClaim::query()->firstOrFail();
 
     $this->actingAs(admin())->post(route('approvals.unfunded', $claim), ['decision' => 'approve'])->assertForbidden();
@@ -105,5 +105,5 @@ it('filters the cashier cancellation log by amount', function () {
     $service->cancel($service->open($kasir, [['placement_id' => $placement->id, 'qty' => 1]]), $kasir, 'Batal A');
     $service->cancel($service->open($kasir, [['placement_id' => $placement->id, 'qty' => 2]]), $kasir, 'Batal B');
 
-    $this->actingAs(dosen())->get(route('audit.cancellations', ['amount' => '11500']))->assertOk()->assertSee('Batal B')->assertDontSee('Batal A');
+    $this->actingAs(dosen())->get(route('audit.cancellations', ['amount' => '10000']))->assertOk()->assertSee('Batal B')->assertDontSee('Batal A');
 });

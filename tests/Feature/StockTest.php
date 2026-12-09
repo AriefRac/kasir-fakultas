@@ -76,7 +76,7 @@ it('routes opname approval: cashier → admin, admin → dosen, never the counte
     $this->actingAs(dosen())->post(route('stock.opnames.decide', $kasirOpname), ['decision' => 'approve'])->assertForbidden();
     $this->actingAs($admin)->post(route('stock.opnames.decide', $kasirOpname), ['decision' => 'approve'])->assertRedirect();
     expect($placement->refresh()->stock)->toBe(9)
-        ->and($kasirOpname->lines()->first()->purchase_price_snapshot)->toBe(5000);
+        ->and($kasirOpname->lines()->first()->purchase_price_snapshot)->toBe(4250);
 
     $adminOpname = $service->submitOpname(rakUmum(), [$placement->id => 7], $admin);
     $this->actingAs($admin)->post(route('stock.opnames.decide', $adminOpname), ['decision' => 'approve'])->assertForbidden();

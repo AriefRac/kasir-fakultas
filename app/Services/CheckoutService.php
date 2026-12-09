@@ -61,7 +61,7 @@ class CheckoutService
             ->keyBy('id');
 
         $allowNegative = $this->settings->bool('allow_negative_stock');
-        $markupBp = $this->settings->markupBp();
+        $commissionBp = $this->settings->commissionBp();
         $lines = [];
         $total = 0;
 
@@ -79,8 +79,8 @@ class CheckoutService
                 ]);
             }
 
-            $price = $this->prices->forPlacement($placement, $markupBp);
-            $subtotal = $price['selling_price'] * $qty;
+            $price = $this->prices->forPlacement($placement, $commissionBp);
+            $subtotal = $price['final_selling_price'] * $qty;
             $total += $subtotal;
             $lines[] = [
                 'placement_id' => $placement->id,
@@ -206,11 +206,13 @@ class CheckoutService
                     'product_name' => $item['product_name'],
                     'showcase_name' => $item['showcase_name'],
                     'is_cold' => $item['is_cold'],
-                    'purchase_price' => $item['purchase_price'],
-                    'markup_bp' => $item['markup_bp'],
-                    'markup_unit' => $item['markup_unit'],
+                    // Kolom transaction_items masih bernama lama sampai task 4 (snapshot komisi):
+                    // purchase_price = hak supplier per unit, markup_* = komisi, selling_price = harga akhir.
+                    'purchase_price' => $item['supplier_net_unit'],
+                    'markup_bp' => $item['commission_bp'],
+                    'markup_unit' => $item['commission_unit'],
                     'cold_fee' => $item['cold_fee'],
-                    'selling_price' => $item['selling_price'],
+                    'selling_price' => $item['final_selling_price'],
                     'qty' => $item['qty'],
                     'subtotal' => $item['subtotal'],
                 ]);

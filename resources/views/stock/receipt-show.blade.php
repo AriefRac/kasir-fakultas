@@ -28,5 +28,5 @@
             @endforeach
         </tbody>
     </x-table>
-    <x-alert tone="info" class="mt-4">Belum ada printer: kirim PDF ini ke supplier (misalnya lewat WhatsApp) dan simpan sebagai bukti titip. Versi supplier tidak memuat harga beli.</x-alert>
+    <x-alert tone="info" class="mt-4">Belum ada printer: kirim PDF ini ke supplier (misalnya lewat WhatsApp) dan simpan sebagai bukti titip. Versi supplier tidak memuat nilai titipan.</x-alert>
 </x-layouts.app>

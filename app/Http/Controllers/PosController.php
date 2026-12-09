@@ -20,7 +20,7 @@ use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 /**
- * Layar kasir (SCR-13..15, FR-POS-01..08). Respons ke browser tidak pernah memuat harga beli atau markup.
+ * Layar kasir (SCR-13..15, FR-POS-01..08). Respons ke browser tidak pernah memuat komisi atau hak supplier.
  */
 class PosController extends Controller
 {
@@ -33,7 +33,7 @@ class PosController extends Controller
     public function index(Request $request): View
     {
         Gate::authorize('use-pos');
-        $markupBp = $this->settings->markupBp();
+        $commissionBp = $this->settings->commissionBp();
 
         $products = Product::query()
             ->where('status', RecordStatus::Active)
@@ -54,7 +54,7 @@ class PosController extends Controller
                     'showcase_icon' => $placement->showcase->icon(),
                     'is_cold' => $placement->isCold(),
                     'stock' => $placement->stock,
-                    'price' => $this->prices->forPlacement($placement, $markupBp)['selling_price'],
+                    'price' => $this->prices->forPlacement($placement, $commissionBp)['final_selling_price'],
                 ])->values()->all(),
             ])
             ->values();

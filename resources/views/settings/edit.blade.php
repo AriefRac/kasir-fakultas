@@ -11,7 +11,7 @@
                 <div class="flex flex-wrap items-end justify-between gap-4">
                     <div>
                         <p class="text-caption text-ink-3">Berlaku sekarang</p>
-                        <p class="text-kpi font-bold">{{ \App\Support\Money::bpToPercent((int) $s['markup_bp']) }}</p>
+                        <p class="text-kpi font-bold">{{ \App\Support\Money::bpToPercent((int) $s['commission_bp']) }}</p>
                     </div>
                     @if ($pending)
                         <x-chip tone="warning">Diajukan {{ \App\Support\Money::bpToPercent((int) $pending->new_value) }}, menunggu Dosen</x-chip>

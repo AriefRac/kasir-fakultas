@@ -77,16 +77,16 @@ class Placement extends Model
     }
 
     /**
-     * @return array{purchase_price:int, markup_bp:int, markup_unit:int, cold_fee:int, selling_price:int}
+     * @return array{base_selling_price:int, commission_bp:int, commission_unit:int, supplier_net_unit:int, cold_fee:int, final_selling_price:int}
      */
-    public function pricing(?int $markupBp = null): array
+    public function pricing(?int $commissionBp = null): array
     {
-        return app(PriceCalculator::class)->forPlacement($this, $markupBp);
+        return app(PriceCalculator::class)->forPlacement($this, $commissionBp);
     }
 
     public function sellingPrice(): int
     {
-        return $this->pricing()['selling_price'];
+        return $this->pricing()['final_selling_price'];
     }
 
     /**

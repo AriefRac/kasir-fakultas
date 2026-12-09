@@ -18,7 +18,7 @@ class ProductFactory extends Factory
             'code' => 'PRD-'.fake()->unique()->numerify('####'),
             'name' => fake()->words(2, true),
             'supplier_id' => Supplier::factory(),
-            'purchase_price' => 5000,
+            'base_selling_price' => 5000,
             'status' => RecordStatus::Active,
         ];
     }

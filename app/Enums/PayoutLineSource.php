@@ -18,8 +18,8 @@ enum PayoutLineSource: string
     public function label(): string
     {
         return match ($this) {
-            self::PurchasePrice => 'Harga beli',
-            self::Markup => 'Markup',
+            self::PurchasePrice => 'Hak supplier',
+            self::Markup => 'Komisi',
             self::ColdFee => 'Biaya showcase',
             self::Unfunded => 'Tanpa dana',
             self::StockLoss => 'Kehilangan stok',

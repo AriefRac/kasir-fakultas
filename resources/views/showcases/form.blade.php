@@ -33,7 +33,7 @@
             </div>
         </x-card>
         <div class="flex w-full flex-col gap-4">
-            <x-alert tone="info">Semua showcase di MVP milik pengelola. Biaya showcase masuk dana usaha bersama markup.</x-alert>
+            <x-alert tone="info">Semua showcase di MVP milik pengelola. Biaya showcase masuk dana usaha bersama komisi.</x-alert>
         </div>
     </form>
 </x-layouts.app>

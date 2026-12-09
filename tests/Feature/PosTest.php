@@ -15,8 +15,10 @@ it('locks prices on Bayar and blocks a second open checkout with 409', function 
 
     $this->actingAs($kasir)->postJson(route('pos.open'), ['items' => [['placement_id' => $placement->id, 'qty' => 2, 'price' => 1]]])
         ->assertCreated()
-        ->assertJsonPath('checkout.total', 11500)
-        ->assertJsonMissingPath('checkout.items.0.purchase_price');
+        ->assertJsonPath('checkout.total', 10000)
+        ->assertJsonMissingPath('checkout.items.0.purchase_price')
+        ->assertJsonMissingPath('checkout.items.0.commission_unit')
+        ->assertJsonMissingPath('checkout.items.0.supplier_net_unit');
 
     $this->actingAs($kasir)->postJson(route('pos.open'), ['items' => [['placement_id' => $placement->id, 'qty' => 1]]])->assertStatus(409);
 });
@@ -42,9 +44,9 @@ it('saves a LUNAS transaction with sequential numbers, snapshots and stock deduc
     $date = now()->format('Ymd');
     expect($first->number)->toBe("TRX-{$date}-0001")
         ->and($second->number)->toBe("TRX-{$date}-0002")
-        ->and($first->total)->toBe(16600)
+        ->and($first->total)->toBe(14500)
         ->and($first->items->firstWhere('placement_id', $esTeh->id)->only(['purchase_price', 'markup_unit', 'cold_fee', 'selling_price', 'is_cold']))
-        ->toBe(['purchase_price' => 4000, 'markup_unit' => 600, 'cold_fee' => 500, 'selling_price' => 5100, 'is_cold' => true])
+        ->toBe(['purchase_price' => 3400, 'markup_unit' => 600, 'cold_fee' => 500, 'selling_price' => 4500, 'is_cold' => true])
         ->and($risoles->refresh()->stock)->toBe(7)
         ->and($esTeh->refresh()->stock)->toBe(0);
 });
@@ -55,10 +57,10 @@ it('ignores price changes made after Bayar', function () {
     $service = app(CheckoutService::class);
 
     $checkout = $service->open($kasir, [['placement_id' => $placement->id, 'qty' => 1]]);
-    $placement->product->update(['purchase_price' => 9000]);
-    $transaction = $service->confirm($checkout, $kasir, [['amount' => 5750, 'reference_number' => '123456']]);
+    $placement->product->update(['base_selling_price' => 9000]);
+    $transaction = $service->confirm($checkout, $kasir, [['amount' => 5000, 'reference_number' => '123456']]);
 
-    expect($transaction->total)->toBe(5750)->and($transaction->items->first()->purchase_price)->toBe(5000);
+    expect($transaction->total)->toBe(5000)->and($transaction->items->first()->purchase_price)->toBe(4250);
 });
 
 it('confirms still when stock has gone negative after Bayar', function () {
@@ -79,16 +81,16 @@ it('rejects a reference used in the last 90 days unless an admin approves', func
     $placement = placementWithStock(stock: 5);
     $kasir = kasir();
     $admin = admin(['username' => 'adminpos']);
-    sell($kasir, [[$placement, 1]], [['amount' => 5750, 'reference_number' => '777777']]);
+    sell($kasir, [[$placement, 1]], [['amount' => 5000, 'reference_number' => '777777']]);
 
     $checkout = app(CheckoutService::class)->open($kasir, [['placement_id' => $placement->id, 'qty' => 1]]);
     $url = route('pos.confirm', $checkout);
 
-    $this->actingAs($kasir)->postJson($url, ['payments' => [['amount' => 5750, 'reference_number' => '777777']]])
+    $this->actingAs($kasir)->postJson($url, ['payments' => [['amount' => 5000, 'reference_number' => '777777']]])
         ->assertUnprocessable()->assertJsonValidationErrors('duplicate_reference');
-    $this->actingAs($kasir)->postJson($url, ['payments' => [['amount' => 5750, 'reference_number' => '777777']], 'admin_login' => 'adminpos', 'admin_password' => 'salah'])
+    $this->actingAs($kasir)->postJson($url, ['payments' => [['amount' => 5000, 'reference_number' => '777777']], 'admin_login' => 'adminpos', 'admin_password' => 'salah'])
         ->assertJsonValidationErrors('admin_login');
-    $this->actingAs($kasir)->postJson($url, ['payments' => [['amount' => 5750, 'reference_number' => '777777']], 'admin_login' => 'adminpos', 'admin_password' => 'password'])
+    $this->actingAs($kasir)->postJson($url, ['payments' => [['amount' => 5000, 'reference_number' => '777777']], 'admin_login' => 'adminpos', 'admin_password' => 'password'])
         ->assertOk();
 
     expect(AuditLog::query()->where('action', 'payment.duplicate_approved')->where('user_id', $admin->id)->exists())->toBeTrue();
@@ -99,7 +101,7 @@ it('rejects references with the wrong number of digits', function () {
     $kasir = kasir();
     $checkout = app(CheckoutService::class)->open($kasir, [['placement_id' => $placement->id, 'qty' => 1]]);
 
-    $this->actingAs($kasir)->postJson(route('pos.confirm', $checkout), ['payments' => [['amount' => 5750, 'reference_number' => '12345']]])
+    $this->actingAs($kasir)->postJson(route('pos.confirm', $checkout), ['payments' => [['amount' => 5000, 'reference_number' => '12345']]])
         ->assertJsonValidationErrors('payments.0.reference_number');
 });
 
@@ -109,15 +111,15 @@ it('needs a second payment when underpaid and records overpayment', function () 
     $service = app(CheckoutService::class);
 
     $checkout = $service->open($kasir, [['placement_id' => $placement->id, 'qty' => 1]]);
-    $this->actingAs($kasir)->postJson(route('pos.confirm', $checkout), ['payments' => [['amount' => 2800, 'reference_number' => '300001']]])
+    $this->actingAs($kasir)->postJson(route('pos.confirm', $checkout), ['payments' => [['amount' => 2300, 'reference_number' => '300001']]])
         ->assertJsonValidationErrors('payments');
     $this->actingAs($kasir)->postJson(route('pos.confirm', $checkout), ['payments' => [
-        ['amount' => 2800, 'reference_number' => '300001'], ['amount' => 75, 'reference_number' => '300002'],
+        ['amount' => 2300, 'reference_number' => '300001'], ['amount' => 200, 'reference_number' => '300002'],
     ]])->assertOk();
     expect(Transaction::query()->firstOrFail()->payments)->toHaveCount(2);
 
     $over = sell($kasir, [[$placement, 1]], [['amount' => 3000, 'reference_number' => '300003']]);
-    expect(Overpayment::query()->where('transaction_id', $over->id)->value('amount'))->toBe(125);
+    expect(Overpayment::query()->where('transaction_id', $over->id)->value('amount'))->toBe(500);
 });
 
 it('requires a reason to cancel after Bayar and logs the cart', function () {
@@ -130,7 +132,7 @@ it('requires a reason to cancel after Bayar and logs the cart', function () {
 
     $log = AuditLog::query()->where('action', 'pos.cancelled')->firstOrFail();
     expect($checkout->refresh()->status)->toBe(CheckoutStatus::Cancelled)
-        ->and($log->after['total'])->toBe(11500)
+        ->and($log->after['total'])->toBe(10000)
         ->and($log->after['reference_number'])->toBe('445566')
         ->and($log->after['items'][0]['qty'])->toBe(2)
         ->and($log->user_id)->toBe($kasir->id)

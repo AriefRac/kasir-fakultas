@@ -234,7 +234,8 @@ class StockService
                     'system_qty' => $placement->stock,
                     'counted_qty' => $counted,
                     'difference' => $counted - $placement->stock,
-                    'purchase_price_snapshot' => $placement->product->purchase_price,
+                    // Sementara: hak supplier per unit, dasar nilai ganti rugi menunggu Q2 (task 13).
+                    'purchase_price_snapshot' => $placement->pricing()['supplier_net_unit'],
                 ]);
             }
 

@@ -65,7 +65,7 @@ class DemoSeeder extends Seeder
                 'code' => $code,
                 'name' => $name,
                 'supplier_id' => $suppliers[$supplierKey]->id,
-                'purchase_price' => $price,
+                'base_selling_price' => $price,
                 'category' => $category,
                 'status' => RecordStatus::Active,
                 'created_by' => $admin->id,

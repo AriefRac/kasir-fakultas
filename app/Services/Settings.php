@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Pengaturan sistem (FR-SET-01..06). Markup hanya berubah lewat persetujuan Dosen.
+ * Pengaturan sistem (FR-SET-01..06). Komisi hanya berubah lewat persetujuan Dosen.
  */
 class Settings
 {
@@ -20,7 +20,7 @@ class Settings
      * @var array<string, mixed>
      */
     public const DEFAULTS = [
-        'markup_bp' => 1500,
+        'commission_bp' => 1500,
         'default_cold_fee' => 500,
         'merchant_nmid' => '',
         'merchant_name' => '',
@@ -38,7 +38,7 @@ class Settings
     ];
 
     /** Kunci yang butuh persetujuan Dosen. */
-    public const APPROVAL_KEYS = ['markup_bp'];
+    public const APPROVAL_KEYS = ['commission_bp'];
 
     /** @var array<string, mixed>|null */
     private ?array $cache = null;
@@ -65,9 +65,9 @@ class Settings
         return $this->cache;
     }
 
-    public function markupBp(): int
+    public function commissionBp(): int
     {
-        return (int) $this->get('markup_bp');
+        return (int) $this->get('commission_bp');
     }
 
     public function int(string $key): int
@@ -104,22 +104,22 @@ class Settings
 
     public function requestMarkupChange(int $newBasisPoints, User $user, ?string $reason): SettingChangeRequest
     {
-        if (SettingChangeRequest::query()->where('key', 'markup_bp')->where('status', RequestStatus::Requested)->exists()) {
+        if (SettingChangeRequest::query()->where('key', 'commission_bp')->where('status', RequestStatus::Requested)->exists()) {
             throw ValidationException::withMessages(['markup' => 'Masih ada pengajuan markup yang menunggu keputusan Dosen.']);
         }
-        if ($newBasisPoints === $this->markupBp()) {
+        if ($newBasisPoints === $this->commissionBp()) {
             throw ValidationException::withMessages(['markup' => 'Markup baru sama dengan markup yang berlaku.']);
         }
 
         $request = SettingChangeRequest::query()->create([
-            'key' => 'markup_bp',
-            'old_value' => $this->markupBp(),
+            'key' => 'commission_bp',
+            'old_value' => $this->commissionBp(),
             'new_value' => $newBasisPoints,
             'reason' => $reason,
             'requested_by' => $user->id,
             'status' => RequestStatus::Requested,
         ]);
-        $this->audit->log('setting.markup_requested', $request, ['markup_bp' => $this->markupBp()], ['markup_bp' => $newBasisPoints, 'reason' => $reason], $user);
+        $this->audit->log('setting.markup_requested', $request, ['commission_bp' => $this->commissionBp()], ['commission_bp' => $newBasisPoints, 'reason' => $reason], $user);
 
         return $request;
     }
@@ -148,8 +148,8 @@ class Settings
             $this->audit->log(
                 $approve ? 'setting.markup_approved' : 'setting.markup_rejected',
                 $request,
-                ['markup_bp' => $request->old_value],
-                ['markup_bp' => $request->new_value, 'note' => $note],
+                ['commission_bp' => $request->old_value],
+                ['commission_bp' => $request->new_value, 'note' => $note],
                 $dosen,
             );
         });

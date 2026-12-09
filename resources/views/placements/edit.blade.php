@@ -1,4 +1,4 @@
-@php $price = $placement->pricing($markupBp); @endphp
+@php $price = $placement->pricing($commissionBp); @endphp
 <x-layouts.app title="Ubah penempatan">
     <x-page-header title="Ubah penempatan" :subtitle="$placement->label()" :back="route('products.show', $placement->product_id)" />
 
@@ -22,10 +22,11 @@
 
         <x-card title="Rincian harga jual saat ini" class="w-full">
             <dl class="space-y-2 text-[15px]">
-                <div class="flex justify-between"><dt class="text-ink-2">Harga beli</dt><dd class="font-bold">{{ rupiah($price['purchase_price']) }}</dd></div>
-                <div class="flex justify-between"><dt class="text-ink-2">Markup {{ \App\Support\Money::bpToPercent($price['markup_bp']) }}</dt><dd class="font-bold">{{ rupiah($price['markup_unit']) }}</dd></div>
+                <div class="flex justify-between"><dt class="text-ink-2">Harga jual dasar</dt><dd class="font-bold">{{ rupiah($price['base_selling_price']) }}</dd></div>
+                <div class="flex justify-between"><dt class="text-ink-2">Komisi {{ \App\Support\Money::bpToPercent($price['commission_bp']) }}</dt><dd class="font-bold">{{ rupiah($price['commission_unit']) }}</dd></div>
+                <div class="flex justify-between"><dt class="text-ink-2">Hak supplier</dt><dd class="font-bold">{{ rupiah($price['supplier_net_unit']) }}</dd></div>
                 <div class="flex justify-between"><dt class="text-ink-2">Biaya showcase</dt><dd class="font-bold">{{ rupiah($price['cold_fee']) }}</dd></div>
-                <div class="flex justify-between border-t border-line pt-2"><dt class="font-bold">Harga jual</dt><dd class="text-[18px] font-bold">{{ rupiah($price['selling_price']) }}</dd></div>
+                <div class="flex justify-between border-t border-line pt-2"><dt class="font-bold">Harga jual akhir</dt><dd class="text-[18px] font-bold">{{ rupiah($price['final_selling_price']) }}</dd></div>
             </dl>
             <p class="mt-3 text-caption text-ink-3">Tarif lemari pihak lain dan mode tagih disiapkan untuk tahap showcase berbayar dan kosong di MVP.</p>
         </x-card>

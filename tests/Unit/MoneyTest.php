@@ -10,10 +10,12 @@ it('formats rupiah like Rp16.600', function () {
         ->and(Money::format(-11500))->toBe('−Rp11.500');
 });
 
-it('rounds markup half up to Rp1', function (int $price, int $expected) {
+it('rounds the commission half up to Rp1', function (int $price, int $expected) {
     expect(Money::percentOf($price, 1500))->toBe($expected);
 })->with([
     [2333, 350],
+    [3333, 500],
+    [7000, 1050],
     [2500, 375],
     [5000, 750],
     [4000, 600],

@@ -32,7 +32,7 @@
 
         <div class="flex flex-col gap-4">
             @if ($canSeeCost)
-                <x-kpi icon="wallet" label="Nilai selisih minus (harga beli)" :value="rupiah($loss)" note="Dibayar ke supplier dan mengurangi pendapatan pengelola saat pencairan." tone="teal" />
+                <x-kpi icon="wallet" label="Nilai selisih minus (hak supplier)" :value="rupiah($loss)" note="Dibayar ke supplier dan mengurangi pendapatan pengelola saat pencairan." tone="teal" />
             @endif
             @if ($opname->note)<x-card title="Catatan"><p class="text-[15px]">{{ $opname->note }}</p></x-card>@endif
             @if ($opname->approver)

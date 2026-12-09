@@ -19,7 +19,7 @@
                             <th scope="col" class="th">Barang</th>
                             <th scope="col" class="th text-right">Qty</th>
                             <th scope="col" class="th text-right">Harga</th>
-                            @if ($canSeeCost)<th scope="col" class="th text-right">Harga beli</th><th scope="col" class="th text-right">Markup</th>@endif
+                            @if ($canSeeCost)<th scope="col" class="th text-right">Hak supplier</th><th scope="col" class="th text-right">Komisi</th>@endif
                             <th scope="col" class="th text-right">Subtotal</th>
                         </tr>
                     </thead>

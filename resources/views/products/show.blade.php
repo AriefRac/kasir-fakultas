@@ -14,10 +14,11 @@
                     <thead>
                         <tr>
                             <th scope="col" class="th">Showcase</th>
-                            <th scope="col" class="th text-right">Harga beli</th>
-                            <th scope="col" class="th text-right">Markup</th>
+                            <th scope="col" class="th text-right">Harga jual dasar</th>
+                            <th scope="col" class="th text-right">Komisi</th>
+                            <th scope="col" class="th text-right">Hak supplier</th>
                             <th scope="col" class="th text-right">Biaya showcase</th>
-                            <th scope="col" class="th text-right">Harga jual</th>
+                            <th scope="col" class="th text-right">Harga jual akhir</th>
                             <th scope="col" class="th text-right">Stok</th>
                             <th scope="col" class="th">Status</th>
                             <th scope="col" class="th"><span class="sr-only">Aksi</span></th>
@@ -25,7 +26,7 @@
                     </thead>
                     <tbody>
                         @foreach ($product->placements->sortBy(fn ($p) => $p->status->value) as $placement)
-                            @php $price = $placement->pricing($markupBp); @endphp
+                            @php $price = $placement->pricing($commissionBp); @endphp
                             <tr>
                                 <td class="td">
                                     <div class="flex items-center gap-2 font-bold">
@@ -35,10 +36,11 @@
                                     </div>
                                     @if ($placement->cold_fee_override !== null)<div class="text-caption text-ink-3">Biaya showcase khusus penempatan ini</div>@endif
                                 </td>
-                                <td class="td td-num">{{ rupiah($price['purchase_price']) }}</td>
-                                <td class="td td-num">{{ rupiah($price['markup_unit']) }}</td>
+                                <td class="td td-num">{{ rupiah($price['base_selling_price']) }}</td>
+                                <td class="td td-num">{{ rupiah($price['commission_unit']) }}</td>
+                                <td class="td td-num">{{ rupiah($price['supplier_net_unit']) }}</td>
                                 <td class="td td-num">{{ $price['cold_fee'] ? rupiah($price['cold_fee']) : '-' }}</td>
-                                <td class="td td-num text-[16px]">{{ rupiah($price['selling_price']) }}</td>
+                                <td class="td td-num text-[16px]">{{ rupiah($price['final_selling_price']) }}</td>
                                 <td class="td td-num">{{ $placement->stock }}</td>
                                 <td class="td"><x-status :value="$placement->status" /></td>
                                 <td class="td text-right">
@@ -80,8 +82,8 @@
         <x-card title="Data produk">
             <dl class="space-y-3 text-[15px]">
                 <div class="flex justify-between gap-4"><dt class="text-ink-3">Supplier</dt><dd class="text-right font-semibold"><a href="{{ route('suppliers.show', $product->supplier) }}" class="text-primary hover:underline">{{ $product->supplier->name }}</a></dd></div>
-                <div class="flex justify-between gap-4"><dt class="text-ink-3">Harga beli</dt><dd class="font-bold">{{ rupiah($product->purchase_price) }}</dd></div>
-                <div class="flex justify-between gap-4"><dt class="text-ink-3">Markup berlaku</dt><dd class="font-semibold">{{ \App\Support\Money::bpToPercent($markupBp) }}</dd></div>
+                <div class="flex justify-between gap-4"><dt class="text-ink-3">Harga jual dasar</dt><dd class="font-bold">{{ rupiah($product->base_selling_price) }}</dd></div>
+                <div class="flex justify-between gap-4"><dt class="text-ink-3">Komisi berlaku</dt><dd class="font-semibold">{{ \App\Support\Money::bpToPercent($commissionBp) }}</dd></div>
                 <div class="flex justify-between gap-4"><dt class="text-ink-3">Kategori</dt><dd class="font-semibold">{{ $product->category ?? '-' }}</dd></div>
                 <div class="flex justify-between gap-4"><dt class="text-ink-3">Status</dt><dd><x-status :value="$product->status" /></dd></div>
                 <div class="flex justify-between gap-4"><dt class="text-ink-3">Total stok</dt><dd class="font-bold">{{ $product->placements->where('status', \App\Enums\PlacementStatus::Active)->sum('stock') }}</dd></div>

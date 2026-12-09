@@ -65,7 +65,7 @@ return new class extends Migration
             $table->string('code', 30)->unique();
             $table->string('name');
             $table->foreignId('supplier_id')->constrained();
-            $table->unsignedBigInteger('purchase_price');
+            $table->unsignedBigInteger('base_selling_price');
             $table->string('category', 60)->nullable();
             $table->string('status', 20)->default('active');
             $table->string('photo_path')->nullable();

@@ -10,7 +10,7 @@ afterEach(fn () => Carbon::setTestNow());
 it('exports CSV with BOM, the configured separator, plain numbers and ISO dates', function () {
     Carbon::setTestNow('2026-10-23 14:05:00');
     $placement = placementWithStock(4000, kulkas(), 5);
-    sell(kasir(), [[$placement, 2]], [['amount' => 10200, 'reference_number' => '901234']]);
+    sell(kasir(), [[$placement, 2]], [['amount' => 9000, 'reference_number' => '901234']]);
 
     $response = $this->actingAs(admin())->get(route('reports.download', ['LAP-01', 'from' => '2026-10-23', 'to' => '2026-10-23', 'format' => 'csv']));
     $response->assertOk();
@@ -19,7 +19,7 @@ it('exports CSV with BOM, the configured separator, plain numbers and ISO dates'
     expect(str_starts_with($csv, "\xEF\xBB\xBF"))->toBeTrue()
         ->and($csv)->toContain('No. transaksi;Waktu;Kasir')
         ->and($csv)->toContain(';2026-10-23 14:05:00;')
-        ->and($csv)->toContain(';5100;10200;901234;')
+        ->and($csv)->toContain(';4500;9000;901234;')
         ->and($csv)->not->toContain('Rp');
     expect($response->headers->get('content-disposition'))->toContain('LAP-01_penjualan_semua-20261023-20261023_20261023.csv');
 
@@ -36,7 +36,10 @@ it('allows the cashier only their own LAP-01 without cost columns', function () 
     $theirs = sell($other, [[$placement, 1]]);
 
     $csv = $this->actingAs($mine)->get(route('reports.download', ['LAP-01', 'format' => 'csv', 'cashier' => $other->id]))->streamedContent();
-    expect($csv)->toContain($own->number)->not->toContain($theirs->number)->not->toContain('4321');
+    expect($csv)->toContain($own->number)->not->toContain($theirs->number)
+        ->toContain(';4321;')
+        ->not->toContain(';648;')
+        ->not->toContain(';3673;');
 
     foreach (['LAP-02', 'LAP-03', 'LAP-04', 'LAP-08', 'LAP-09'] as $code) {
         $this->actingAs($mine)->get(route('reports.download', [$code, 'format' => 'csv']))->assertForbidden();
@@ -58,13 +61,13 @@ it('reads LAP-03/04 for approved periods from the payout snapshot and marks draf
 
     $service->submit($period, $admin);
     $service->decide($period->refresh(), dosen(), true, null);
-    $placement->product->update(['purchase_price' => 9999]);
+    $placement->product->update(['base_selling_price' => 9999]);
 
     $recap = $reports->build('LAP-03', ['period' => $period->id], $admin);
     $slip = $reports->build('LAP-04', ['period' => $period->id, 'supplier' => $placement->product->supplier_id], $admin);
     expect($recap['draft'])->toBeFalse()
-        ->and(collect($recap['rows'])->firstWhere('type', 'Supplier')['amount'])->toBe(10000)
-        ->and($slip['rows'][0]['purchase_price'])->toBe(5000)
+        ->and(collect($recap['rows'])->firstWhere('type', 'Supplier')['amount'])->toBe(8500)
+        ->and($slip['rows'][0]['purchase_price'])->toBe(4250)
         ->and($reports->filename($slip, 'pdf'))->toBe('LAP-04_slip-supplier_'.$placement->product->supplier->code.'_20261023.pdf');
 
     $this->actingAs($admin)->get(route('reports.download', ['LAP-03', 'period' => $period->id, 'format' => 'pdf']))

@@ -16,7 +16,7 @@
                 <thead>
                     <tr>
                         <th scope="col" class="th">Produk</th>
-                        <th scope="col" class="th text-right">Harga beli</th>
+                        <th scope="col" class="th text-right">Harga jual dasar</th>
                         <th scope="col" class="th">Showcase · harga jual · stok</th>
                     </tr>
                 </thead>
@@ -24,7 +24,7 @@
                     @forelse ($supplier->products as $product)
                         <tr>
                             <td class="td"><a href="{{ route('products.show', $product) }}" class="font-bold text-primary hover:underline">{{ $product->name }}</a><div class="text-caption text-ink-3">{{ $product->code }}</div></td>
-                            <td class="td td-num">{{ rupiah($product->purchase_price) }}</td>
+                            <td class="td td-num">{{ rupiah($product->base_selling_price) }}</td>
                             <td class="td">
                                 <div class="flex flex-wrap gap-2">
                                     @foreach ($product->activePlacements as $placement)

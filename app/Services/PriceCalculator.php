@@ -6,37 +6,39 @@ use App\Models\Placement;
 use App\Support\Money;
 
 /**
- * Harga jual = harga beli + markup (half-up ke Rp1) + biaya showcase (PRD 5.2).
+ * Harga jual akhir = harga jual dasar supplier + biaya showcase. Komisi pengelola dipotong dari
+ * harga jual dasar, dibulatkan half-up per unit (PRD v2.0 §5.2, design §7.6, TD-4).
  */
 class PriceCalculator
 {
     public function __construct(private Settings $settings) {}
 
     /**
-     * @return array{purchase_price:int, markup_bp:int, markup_unit:int, cold_fee:int, selling_price:int}
+     * @return array{base_selling_price:int, commission_bp:int, commission_unit:int, supplier_net_unit:int, cold_fee:int, final_selling_price:int}
      */
-    public function compute(int $purchasePrice, int $markupBp, int $coldFee): array
+    public static function compute(int $baseSellingPrice, int $coldFee, int $commissionBp): array
     {
-        $markupUnit = Money::percentOf($purchasePrice, $markupBp);
+        $commissionUnit = Money::percentOf($baseSellingPrice, $commissionBp);
 
         return [
-            'purchase_price' => $purchasePrice,
-            'markup_bp' => $markupBp,
-            'markup_unit' => $markupUnit,
+            'base_selling_price' => $baseSellingPrice,
+            'commission_bp' => $commissionBp,
+            'commission_unit' => $commissionUnit,
+            'supplier_net_unit' => $baseSellingPrice - $commissionUnit,
             'cold_fee' => $coldFee,
-            'selling_price' => $purchasePrice + $markupUnit + $coldFee,
+            'final_selling_price' => $baseSellingPrice + $coldFee,
         ];
     }
 
     /**
-     * @return array{purchase_price:int, markup_bp:int, markup_unit:int, cold_fee:int, selling_price:int}
+     * @return array{base_selling_price:int, commission_bp:int, commission_unit:int, supplier_net_unit:int, cold_fee:int, final_selling_price:int}
      */
-    public function forPlacement(Placement $placement, ?int $markupBp = null): array
+    public function forPlacement(Placement $placement, ?int $commissionBp = null): array
     {
-        return $this->compute(
-            (int) $placement->product->purchase_price,
-            $markupBp ?? $this->settings->markupBp(),
+        return self::compute(
+            (int) $placement->product->base_selling_price,
             $placement->coldFee(),
+            $commissionBp ?? $this->settings->commissionBp(),
         );
     }
 }

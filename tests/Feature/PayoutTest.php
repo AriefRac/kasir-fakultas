@@ -18,7 +18,7 @@ use Illuminate\Validation\ValidationException;
 afterEach(fn () => Carbon::setTestNow());
 
 /**
- * Contoh PRD 5.4: periode 16–22 Okt 2026, dibayar Jumat 23 Okt 2026.
+ * Contoh PRD v2.0 5.4: periode 16–22 Okt 2026, dibayar Jumat 23 Okt 2026.
  *
  * @return array{period: PayoutPeriod, suppliers: array<string, Supplier>, admin: User}
  */
@@ -28,13 +28,13 @@ function prdExamplePeriod(bool $reconcile = true): array
     $admin = admin();
     $kasir = kasir();
     $suppliers = ['A' => Supplier::factory()->withBank()->create(['name' => 'Supplier A']), 'B' => Supplier::factory()->withBank()->create(['name' => 'Supplier B']), 'C' => Supplier::factory()->withBank()->create(['name' => 'Supplier C'])];
-    $risoles = placementWithStock(5000, rakUmum(), 200, $suppliers['A']);
+    $risoles = placementWithStock(7000, rakUmum(), 200, $suppliers['A']);
     $esTehKulkas = placementWithStock(4000, kulkas(), 100, $suppliers['B']);
     $esTehRak = placementWithStock(4000, rakUmum(), 100, product: Product::query()->find($esTehKulkas->product_id));
-    $brownies = placementWithStock(8000, rakUmum(), 100, $suppliers['C']);
+    $brownies = placementWithStock(10000, rakUmum(), 100, $suppliers['C']);
 
     Carbon::setTestNow('2026-10-19 10:00:00');
-    sell($kasir, [[$risoles, 120]]);
+    sell($kasir, [[$risoles, 100]]);
     sell($kasir, [[$esTehKulkas, 50]]);
     sell($kasir, [[$esTehRak, 30]]);
     sell($kasir, [[$brownies, 50]]);
@@ -55,13 +55,13 @@ it('reproduces the PRD 5.4 example numbers and balances the invariant', function
     expect($period->code)->toBe('PCR-20261023')
         ->and($period->starts_at->format('Y-m-d H:i:s'))->toBe('2026-10-16 00:00:00')
         ->and($period->ends_at->format('Y-m-d H:i:s'))->toBe('2026-10-22 23:59:59')
-        ->and($payable($s['A']))->toBe(600000)
-        ->and($payable($s['B']))->toBe(320000)
-        ->and($payable($s['C']))->toBe(400000)
-        ->and($period->summary['markup_net'])->toBe(198000)
+        ->and($payable($s['A']))->toBe(595000)
+        ->and($payable($s['B']))->toBe(272000)
+        ->and($payable($s['C']))->toBe(425000)
+        ->and($period->summary['markup_net'])->toBe(228000)
         ->and($period->summary['cold_net'])->toBe(25000)
-        ->and($period->summary['qris_in'])->toBe(1543000)
-        ->and($period->summary['left'])->toBe(1543000)
+        ->and($period->summary['qris_in'])->toBe(1545000)
+        ->and($period->summary['left'])->toBe(1545000)
         ->and($period->summary['balanced'])->toBeTrue();
 });
 
@@ -83,15 +83,15 @@ it('pays suppliers for approved stock loss and reduces manager income', function
     reconcileRange(Carbon::parse('2026-10-16'), Carbon::parse('2026-10-22'), admin());
     $period = app(PayoutService::class)->generate(Carbon::parse('2026-10-23 00:05'));
 
-    expect($period->supplierPayouts()->value('payable'))->toBe(10000)
-        ->and($period->summary['manager_income'])->toBe(-10000)
+    expect($period->supplierPayouts()->value('payable'))->toBe(8500)
+        ->and($period->summary['manager_income'])->toBe(-8500)
         ->and($period->summary['balanced'])->toBeTrue();
 });
 
 it('carries a negative balance to the next period', function () {
     ['period' => $first, 'suppliers' => $s, 'admin' => $admin] = prdExamplePeriod();
     $service = app(PayoutService::class);
-    $service->addAdjustment($first, $s['C'], -450000, 'Potongan uji saldo terbawa', $admin);
+    $service->addAdjustment($first, $s['C'], -475000, 'Potongan uji saldo terbawa', $admin);
     $c = $first->supplierPayouts()->where('supplier_id', $s['C']->id)->first();
     expect($c->payable)->toBe(0)->and($c->carried_out)->toBe(-50000);
 
@@ -110,7 +110,7 @@ it('keeps manual adjustments on recalculation and requires a reason', function (
     $service->addAdjustment($period, $s['A'], 5000, 'Koreksi kurang bayar minggu lalu', $admin);
     $service->recalculate($period->refresh(), $admin);
 
-    expect($period->supplierPayouts()->where('supplier_id', $s['A']->id)->value('payable'))->toBe(605000)
+    expect($period->supplierPayouts()->where('supplier_id', $s['A']->id)->value('payable'))->toBe(600000)
         ->and($period->refresh()->summary['balanced'])->toBeTrue();
 });
 

@@ -65,7 +65,7 @@ class PosCheckout extends Model
             'showcase_name' => $item['showcase_name'],
             'is_cold' => $item['is_cold'],
             'qty' => $item['qty'],
-            'selling_price' => $item['selling_price'],
+            'selling_price' => $item['final_selling_price'],
             'subtotal' => $item['subtotal'],
         ], $this->items);
     }

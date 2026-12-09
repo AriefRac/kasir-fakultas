@@ -110,7 +110,7 @@ class StockController extends Controller
     }
 
     /**
-     * Tanda terima titip: versi Admin memuat harga beli; versi Kasir tidak (FR-STK-01).
+     * Tanda terima titip: versi Admin memuat harga jual dasar; versi Kasir tidak (FR-STK-01).
      */
     public function receiptPdf(Request $request, StockReceipt $receipt): Response
     {
@@ -128,7 +128,7 @@ class StockController extends Controller
                 'No. tanda terima' => $receipt->code,
                 'Supplier' => $receipt->supplier->code.' · '.$receipt->supplier->name,
                 'Tanggal terima' => wib_datetime($receipt->received_at).' WIB',
-                'Versi' => $withCost ? 'Admin (dengan harga beli)' : 'Kasir / supplier',
+                'Versi' => $withCost ? 'Admin (dengan harga jual dasar)' : 'Kasir / supplier',
             ],
         ], 'tanda-terima_'.$receipt->code.($withCost ? '_admin' : '').'.pdf');
     }

@@ -20,7 +20,7 @@ return [
         'supplier.bank_changed' => 'Rekening supplier diubah',
         'product.created' => 'Produk ditambah',
         'product.updated' => 'Produk diubah',
-        'product.purchase_price_changed' => 'Harga beli diubah',
+        'product.base_selling_price_changed' => 'Harga jual dasar diubah',
         'placement.created' => 'Penempatan ditambah',
         'placement.updated' => 'Penempatan diubah',
         'placement.cold_fee_changed' => 'Biaya showcase penempatan diubah',

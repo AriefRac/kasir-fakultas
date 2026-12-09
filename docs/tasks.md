@@ -72,7 +72,7 @@ Task 8 tidak bergantung pada task lain selain 0, jadi bisa dikerjakan kapan saja
 
 ## Fase 2 — Skema 15% menjadi komisi
 
-- [ ] **2. ⚑ Kalkulasi komisi & harga jual dasar di master data** (FR-MD-02, 05, 06, 07, 10; FR-STK-01 tanda terima; FR-SET-01 nilai default; PRD 5.2; design §2.1, §7.3 `products`, §7.6, TD-4)
+- [x] **2. ⚑ Kalkulasi komisi & harga jual dasar di master data** (FR-MD-02, 05, 06, 07, 10; FR-STK-01 tanda terima; FR-SET-01 nilai default; PRD 5.2; design §2.1, §7.3 `products`, §7.6, TD-4)
   - tes:
     - baru `tests/Unit/PriceCalculatorTest.php`: `final = base + cold_fee`; komisi half-up dengan integer (7.000 → 1.050; 3.333 → 500; 2.500 → 375); `supplier_net = base − commission`; identitas `base = net + commission` untuk 200 nilai acak dengan seed tetap; `cold_fee_override` null mengikuti showcase.
     - ubah `tests/Unit/MoneyTest.php`, `tests/Feature/MasterDataTest.php` (field `base_selling_price`, harga akhir Rak Umum = harga dasar, Kulkas = dasar + 500; komisi & hak supplier tampil untuk Admin/Dosen).

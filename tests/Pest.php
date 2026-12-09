@@ -51,11 +51,11 @@ function kulkas(int $coldFee = 500): Showcase
 /**
  * Penempatan dengan stok awal lewat StockService (invarian stok terjaga).
  */
-function placementWithStock(int $purchasePrice = 5000, ?Showcase $showcase = null, int $stock = 10, ?Supplier $supplier = null, ?Product $product = null): Placement
+function placementWithStock(int $baseSellingPrice = 5000, ?Showcase $showcase = null, int $stock = 10, ?Supplier $supplier = null, ?Product $product = null): Placement
 {
     $supplier ??= $product?->supplier ?? Supplier::factory()->withBank()->create();
     $showcase ??= rakUmum();
-    $product ??= Product::factory()->for($supplier)->create(['purchase_price' => $purchasePrice]);
+    $product ??= Product::factory()->for($supplier)->create(['base_selling_price' => $baseSellingPrice]);
     $placement = Placement::factory()->for($product)->for($showcase)->create();
     if ($stock > 0) {
         app(StockService::class)->receive($supplier, [['placement_id' => $placement->id, 'qty' => $stock]], User::factory()->admin()->create());

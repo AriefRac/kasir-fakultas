@@ -1,4 +1,4 @@
-{{-- Struk di layar (FR-POS-07): tanpa harga beli/markup. Lebar 320px, radius 4, teks 13px. --}}
+{{-- Struk di layar (FR-POS-07): tanpa komisi/hak supplier. Lebar 320px, radius 4, teks 13px. --}}
 <div class="w-full max-w-[320px] rounded-[4px] border border-line bg-surface p-5 text-left text-caption shadow-lg" aria-label="Struk {{ $transaction->number }}">
     <div class="text-center">
         <p class="font-display text-[14px] font-extrabold tracking-[0.01em] text-sidebar uppercase">Inkubasi FST</p>

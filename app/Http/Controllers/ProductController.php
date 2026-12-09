@@ -44,7 +44,7 @@ class ProductController extends Controller
         return view('products.index', [
             'products' => $products,
             'suppliers' => Supplier::query()->orderBy('name')->pluck('name', 'id'),
-            'markupBp' => $this->settings->markupBp(),
+            'commissionBp' => $this->settings->commissionBp(),
         ]);
     }
 
@@ -55,7 +55,7 @@ class ProductController extends Controller
         return view('products.create', [
             'suppliers' => Supplier::query()->where('status', RecordStatus::Active)->orderBy('name')->get(),
             'showcases' => Showcase::query()->active()->orderBy('id')->get(),
-            'markupBp' => $this->settings->markupBp(),
+            'commissionBp' => $this->settings->commissionBp(),
             'selectedSupplier' => $request->integer('supplier') ?: null,
         ]);
     }
@@ -67,13 +67,13 @@ class ProductController extends Controller
             'supplier_id' => ['required', Rule::exists('suppliers', 'id')->where('status', 'active')],
             'name' => ['required', 'string', 'max:255'],
             'category' => ['nullable', 'string', 'max:60'],
-            'purchase_price' => ['required', 'integer', 'min:1', 'max:100000000'],
+            'base_selling_price' => ['required', 'integer', 'min:1', 'max:100000000'],
             'showcases' => ['required', 'array', 'min:1'],
             'showcases.*' => [Rule::exists('showcases', 'id')->where('status', 'active')],
         ], [
             'showcases.required' => 'Pilih minimal satu showcase.',
         ], [
-            'supplier_id' => 'supplier', 'name' => 'nama produk', 'purchase_price' => 'harga beli', 'category' => 'kategori',
+            'supplier_id' => 'supplier', 'name' => 'nama produk', 'base_selling_price' => 'harga jual dasar', 'category' => 'kategori',
         ]);
 
         $supplier = Supplier::query()->findOrFail($data['supplier_id']);
@@ -84,13 +84,13 @@ class ProductController extends Controller
                 'code' => Codes::next('products', 'PRD-'),
                 'name' => $data['name'],
                 'supplier_id' => $data['supplier_id'],
-                'purchase_price' => $data['purchase_price'],
+                'base_selling_price' => $data['base_selling_price'],
                 'category' => $data['category'] ?? null,
                 'status' => RecordStatus::Active,
                 'created_by' => $request->user()->id,
             ]);
             $this->audit->log('product.created', $product, null, [
-                ...$product->only(['code', 'name', 'supplier_id', 'purchase_price', 'category']),
+                ...$product->only(['code', 'name', 'supplier_id', 'base_selling_price', 'category']),
                 'by_dosen' => $request->user()->isDosen(),
             ]);
 
@@ -120,7 +120,7 @@ class ProductController extends Controller
 
         return view('products.show', [
             'product' => $product,
-            'markupBp' => $this->settings->markupBp(),
+            'commissionBp' => $this->settings->commissionBp(),
             'availableShowcases' => Showcase::query()->active()->whereNotIn('id', $usedShowcases)->get(),
         ]);
     }
@@ -131,12 +131,12 @@ class ProductController extends Controller
 
         return view('products.edit', [
             'product' => $product->load('supplier', 'activePlacements.showcase'),
-            'markupBp' => $this->settings->markupBp(),
+            'commissionBp' => $this->settings->commissionBp(),
         ]);
     }
 
     /**
-     * Harga beli hanya diubah Admin dan berlaku untuk penjualan setelahnya (FR-MD-02, 07).
+     * Harga jual dasar hanya diubah Admin dan berlaku untuk penjualan setelahnya (FR-MD-02, 07).
      */
     public function update(Request $request, Product $product): RedirectResponse
     {
@@ -144,16 +144,16 @@ class ProductController extends Controller
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'category' => ['nullable', 'string', 'max:60'],
-            'purchase_price' => ['required', 'integer', 'min:1', 'max:100000000'],
+            'base_selling_price' => ['required', 'integer', 'min:1', 'max:100000000'],
             'status' => ['required', new Enum(RecordStatus::class)],
-        ], [], ['name' => 'nama produk', 'purchase_price' => 'harga beli']);
+        ], [], ['name' => 'nama produk', 'base_selling_price' => 'harga jual dasar']);
 
         DB::transaction(function () use ($product, $data): void {
             $product->fill($data);
-            if ($product->isDirty('purchase_price')) {
-                $this->audit->log('product.purchase_price_changed', $product,
-                    ['purchase_price' => $product->getOriginal('purchase_price')],
-                    ['purchase_price' => $product->purchase_price]);
+            if ($product->isDirty('base_selling_price')) {
+                $this->audit->log('product.base_selling_price_changed', $product,
+                    ['base_selling_price' => $product->getOriginal('base_selling_price')],
+                    ['base_selling_price' => $product->base_selling_price]);
             }
             $this->audit->logChanges('product.updated', $product, ['name', 'category', 'status']);
             $product->save();
@@ -163,12 +163,12 @@ class ProductController extends Controller
     }
 
     /**
-     * Data harga jual per penempatan untuk tampilan (tanpa harga beli untuk role tanpa view-cost).
+     * Rincian harga per penempatan untuk tampilan Admin/Dosen (komisi dan hak supplier).
      *
      * @return array<string, int>
      */
-    public static function priceOf(Placement $placement, int $markupBp): array
+    public static function priceOf(Placement $placement, int $commissionBp): array
     {
-        return $placement->pricing($markupBp);
+        return $placement->pricing($commissionBp);
     }
 }

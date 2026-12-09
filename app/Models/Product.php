@@ -14,7 +14,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string $code
  * @property string $name
  * @property int $supplier_id
- * @property int $purchase_price
+ * @property int $base_selling_price
  * @property ?string $category
  * @property RecordStatus $status
  * @property-read Supplier $supplier
@@ -29,7 +29,7 @@ class Product extends Model
     {
         return [
             'status' => RecordStatus::class,
-            'purchase_price' => 'integer',
+            'base_selling_price' => 'integer',
         ];
     }
 

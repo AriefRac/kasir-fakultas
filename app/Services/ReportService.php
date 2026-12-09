@@ -177,7 +177,7 @@ class ReportService
         return $this->report('LAP-02', [
             'columns' => [
                 'product' => ['Produk', 'text'], 'supplier' => ['Supplier', 'text'], 'qty' => ['Qty', 'int'],
-                'purchase_price' => ['Harga beli', 'money'], 'markup_unit' => ['Markup/unit', 'money'], 'markup_total' => ['Total markup', 'money'],
+                'purchase_price' => ['Hak supplier/unit', 'money'], 'markup_unit' => ['Komisi/unit', 'money'], 'markup_total' => ['Total komisi', 'money'],
                 'cold_total' => ['Biaya showcase', 'money'], 'net' => ['Bersih', 'money'],
             ],
             'rows' => $rows,
@@ -189,7 +189,7 @@ class ReportService
             'sections' => [[
                 'title' => 'Margin bersih',
                 'items' => [
-                    'Markup bersih' => rupiah($markupNet),
+                    'Komisi bersih' => rupiah($markupNet),
                     'Biaya showcase bersih' => rupiah($coldNet),
                     'MDR QRIS' => rupiah(-$mdr),
                     'Kerugian TANPA_DANA' => rupiah(-$unfunded),
@@ -302,7 +302,7 @@ class ReportService
         $bank = $period->isLocked() ? trim($payout->bank_name.' '.$payout->account_number.' a.n. '.$payout->account_holder) : ($supplier->bankAccount ? $supplier->bankAccount->bank_name.' '.$supplier->bankAccount->account_number.' a.n. '.$supplier->bankAccount->account_holder : '-');
 
         return $this->report('LAP-04', [
-            'columns' => ['product' => ['Produk / rincian', 'text'], 'showcase' => ['Showcase / keterangan', 'text'], 'qty' => ['Qty terjual', 'int'], 'purchase_price' => ['Harga beli', 'money'], 'amount' => ['Jumlah', 'money']],
+            'columns' => ['product' => ['Produk / rincian', 'text'], 'showcase' => ['Showcase / keterangan', 'text'], 'qty' => ['Qty terjual', 'int'], 'purchase_price' => ['Hak supplier/unit', 'money'], 'amount' => ['Jumlah', 'money']],
             'rows' => $rows,
             'totals' => ['product' => 'Diterima', 'amount' => $payout->payable],
             'meta' => $this->periodMeta($period) + [

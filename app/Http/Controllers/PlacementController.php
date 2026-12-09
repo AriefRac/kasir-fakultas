@@ -58,7 +58,7 @@ class PlacementController extends Controller
         Gate::authorize('manage-master-data');
         $placement->load('product.supplier', 'showcase');
 
-        return view('placements.edit', ['placement' => $placement, 'markupBp' => $this->settings->markupBp()]);
+        return view('placements.edit', ['placement' => $placement, 'commissionBp' => $this->settings->commissionBp()]);
     }
 
     /**
