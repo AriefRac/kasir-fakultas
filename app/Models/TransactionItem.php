@@ -24,7 +24,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $selling_price
  * @property int $qty
  * @property int $subtotal
- * @property int $qty_refunded
  * @property-read Transaction $transaction
  * @property-read Supplier $supplier
  * @property-read Placement $placement
@@ -44,7 +43,6 @@ class TransactionItem extends Model
             'selling_price' => 'integer',
             'qty' => 'integer',
             'subtotal' => 'integer',
-            'qty_refunded' => 'integer',
         ];
     }
 
@@ -86,10 +84,5 @@ class TransactionItem extends Model
     public function receiptLabel(): string
     {
         return $this->product_name.' · '.$this->showcase_name.($this->is_cold ? ' (dingin)' : '');
-    }
-
-    public function refundableQty(): int
-    {
-        return $this->qty - $this->qty_refunded;
     }
 }

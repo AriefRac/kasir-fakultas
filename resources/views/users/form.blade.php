@@ -52,7 +52,7 @@
 
         <div class="flex w-full flex-col gap-4">
             <x-alert tone="lock" title="Pemisahan tugas">
-                Admin tidak bisa menyetujui pencairan, refund, atau perubahan markup. Akun Dosen baru aktif setelah disetujui Dosen Pengawas yang aktif, lalu Dosen lama otomatis nonaktif.
+                Admin tidak bisa menyetujui pencairan atau perubahan markup. Akun Dosen baru aktif setelah disetujui Dosen Pengawas yang aktif, lalu Dosen lama otomatis nonaktif.
             </x-alert>
             <div x-show="role === 'dosen' && type === 'operational'">
                 <x-alert tone="warning">Role Admin dan Dosen tidak boleh dipegang orang yang sama.</x-alert>

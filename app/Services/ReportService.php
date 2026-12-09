@@ -9,13 +9,11 @@ use App\Enums\PayoutLineSource;
 use App\Enums\PayoutStatus;
 use App\Enums\RecipientType;
 use App\Enums\ReconStatus;
-use App\Enums\RefundStatus;
 use App\Models\AuditLog;
 use App\Models\BankMutation;
 use App\Models\Payment;
 use App\Models\Payout;
 use App\Models\PayoutPeriod;
-use App\Models\RefundItem;
 use App\Models\StockOpnameLine;
 use App\Models\Supplier;
 use App\Models\TransactionItem;
@@ -152,26 +150,17 @@ class ReportService
 
         $items = TransactionItem::query()->with('supplier', 'transaction')
             ->whereHas('transaction', fn ($q) => $q->whereBetween('paid_at', [$from, $to]))->get();
-        $refunded = RefundItem::query()->with('transactionItem')
-            ->whereHas('refund', fn ($q) => $q->whereIn('status', [RefundStatus::Approved, RefundStatus::Paid])->whereBetween('decided_at', [$from, $to]))->get();
 
         $groups = [];
         foreach ($items as $item) {
             $key = $item->product_id.'|'.$item->supplier_id.'|'.$item->purchase_price.'|'.$item->markup_unit;
-            $groups[$key] ??= ['product' => $item->product_name, 'supplier' => $item->supplier->name, 'qty' => 0, 'purchase_price' => $item->purchase_price, 'markup_unit' => $item->markup_unit, 'markup_total' => 0, 'markup_refunded' => 0, 'cold_total' => 0, 'cold_refunded' => 0];
+            $groups[$key] ??= ['product' => $item->product_name, 'supplier' => $item->supplier->name, 'qty' => 0, 'purchase_price' => $item->purchase_price, 'markup_unit' => $item->markup_unit, 'markup_total' => 0, 'cold_total' => 0];
             $groups[$key]['qty'] += $item->qty;
             $groups[$key]['markup_total'] += $item->markup_unit * $item->qty;
             $groups[$key]['cold_total'] += $item->cold_fee * $item->qty;
         }
-        foreach ($refunded as $line) {
-            $item = $line->transactionItem;
-            $key = $item->product_id.'|'.$item->supplier_id.'|'.$item->purchase_price.'|'.$item->markup_unit;
-            $groups[$key] ??= ['product' => $item->product_name, 'supplier' => $item->supplier->name, 'qty' => 0, 'purchase_price' => $item->purchase_price, 'markup_unit' => $item->markup_unit, 'markup_total' => 0, 'markup_refunded' => 0, 'cold_total' => 0, 'cold_refunded' => 0];
-            $groups[$key]['markup_refunded'] += $item->markup_unit * $line->qty;
-            $groups[$key]['cold_refunded'] += $item->cold_fee * $line->qty;
-        }
         $rows = collect($groups)->map(fn (array $g) => $g + [
-            'net' => $g['markup_total'] - $g['markup_refunded'] + $g['cold_total'] - $g['cold_refunded'],
+            'net' => $g['markup_total'] + $g['cold_total'],
         ])->sortBy('product')->values()->all();
 
         $mdrBp = $this->settings->int('mdr_bp');
@@ -181,21 +170,20 @@ class ReportService
             ->get()->sum(fn ($l) => -$l->difference * $l->purchase_price_snapshot);
         $transferFees = (int) Payout::query()->whereBetween('paid_at', [$from, $to])->sum('transfer_fee');
 
-        $markupNet = collect($rows)->sum(fn ($r) => $r['markup_total'] - $r['markup_refunded']);
-        $coldNet = collect($rows)->sum(fn ($r) => $r['cold_total'] - $r['cold_refunded']);
+        $markupNet = collect($rows)->sum('markup_total');
+        $coldNet = collect($rows)->sum('cold_total');
         $netMargin = $markupNet + $coldNet - $mdr - $unfunded - $stockLoss - $transferFees;
 
         return $this->report('LAP-02', [
             'columns' => [
                 'product' => ['Produk', 'text'], 'supplier' => ['Supplier', 'text'], 'qty' => ['Qty', 'int'],
                 'purchase_price' => ['Harga beli', 'money'], 'markup_unit' => ['Markup/unit', 'money'], 'markup_total' => ['Total markup', 'money'],
-                'markup_refunded' => ['Markup direfund', 'money'], 'cold_total' => ['Biaya showcase', 'money'], 'cold_refunded' => ['Biaya showcase direfund', 'money'], 'net' => ['Bersih', 'money'],
+                'cold_total' => ['Biaya showcase', 'money'], 'net' => ['Bersih', 'money'],
             ],
             'rows' => $rows,
             'totals' => [
                 'product' => 'Total', 'qty' => collect($rows)->sum('qty'), 'markup_total' => collect($rows)->sum('markup_total'),
-                'markup_refunded' => collect($rows)->sum('markup_refunded'), 'cold_total' => collect($rows)->sum('cold_total'),
-                'cold_refunded' => collect($rows)->sum('cold_refunded'), 'net' => collect($rows)->sum('net'),
+                'cold_total' => collect($rows)->sum('cold_total'), 'net' => collect($rows)->sum('net'),
             ],
             'meta' => ['Periode' => wib_date($from).' – '.wib_date($to)],
             'sections' => [[
@@ -247,7 +235,6 @@ class ReportService
             'title' => 'Cek invarian',
             'items' => [
                 'QRIS masuk (bersih)' => rupiah($s['qris_in'] ?? 0),
-                'Refund keluar' => rupiah(-($s['refunds_out'] ?? 0)),
                 'Dana tersedia' => rupiah($s['left'] ?? 0),
                 'Supplier + pengelola + saldo terbawa' => rupiah($s['right'] ?? 0),
                 'Status' => ($s['balanced'] ?? false) ? 'Seimbang' : 'TIDAK SEIMBANG',
@@ -266,7 +253,7 @@ class ReportService
         return $this->report('LAP-03', [
             'columns' => [
                 'type' => ['Jenis', 'text'], 'name' => ['Penerima', 'text'], 'bank' => ['Rekening', 'text'], 'bank_changed' => ['Rek. berubah', 'bool'],
-                'gross' => ['Hak/kotor', 'money'], 'deductions' => ['Refund/potongan', 'money'], 'adjustments' => ['Penyesuaian', 'money'],
+                'gross' => ['Hak/kotor', 'money'], 'deductions' => ['Potongan', 'money'], 'adjustments' => ['Penyesuaian', 'money'],
                 'carried_in' => ['Saldo masuk', 'money'], 'amount' => ['Diterima', 'money'], 'carried_out' => ['Saldo terbawa', 'money'],
                 'status' => ['Status', 'text'], 'paid_at' => ['Tgl bayar', 'datetime'],
             ],
@@ -327,7 +314,7 @@ class ReportService
                 'title' => 'Ringkasan',
                 'items' => [
                     'Hak supplier' => rupiah($payout->gross),
-                    'Refund' => rupiah(-$payout->deductions),
+                    'Potongan' => rupiah(-$payout->deductions),
                     'Penyesuaian' => rupiah($payout->adjustments),
                     'Saldo terbawa masuk' => rupiah($payout->carried_in),
                     'Diterima' => rupiah($payout->payable),

@@ -14,7 +14,7 @@ use Illuminate\Support\Carbon;
 use LogicException;
 
 /**
- * Transaksi LUNAS (PRD 6.4). Tidak bisa dihapus; koreksi lewat refund atau TANPA_DANA.
+ * Transaksi LUNAS (PRD 6.4). Final: tidak bisa diubah, dihapus, atau direfund; satu-satunya koreksi adalah TANPA_DANA.
  *
  * @property int $id
  * @property string $number
@@ -87,14 +87,6 @@ class Transaction extends Model
     public function overpayment(): HasOne
     {
         return $this->hasOne(Overpayment::class);
-    }
-
-    /**
-     * @return HasMany<Refund, $this>
-     */
-    public function refunds(): HasMany
-    {
-        return $this->hasMany(Refund::class);
     }
 
     /**

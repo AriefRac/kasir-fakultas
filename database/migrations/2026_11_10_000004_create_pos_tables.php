@@ -66,7 +66,6 @@ return new class extends Migration
             $table->unsignedBigInteger('subtotal');
             $table->unsignedBigInteger('showcase_fee')->nullable();
             $table->string('billing_mode', 20)->nullable();
-            $table->unsignedInteger('qty_refunded')->default(0);
             $table->timestamps();
         });
 

@@ -8,7 +8,6 @@ enum StockMovementType: string
 
     case In = 'in';
     case Sale = 'sale';
-    case RefundRestock = 'refund_restock';
     case TransferOut = 'transfer_out';
     case TransferIn = 'transfer_in';
     case ReturnToSupplier = 'return_to_supplier';
@@ -21,7 +20,6 @@ enum StockMovementType: string
         return match ($this) {
             self::In => 'Barang masuk',
             self::Sale => 'Terjual',
-            self::RefundRestock => 'Kembali dari refund',
             self::TransferOut => 'Pindah keluar',
             self::TransferIn => 'Pindah masuk',
             self::ReturnToSupplier => 'Retur ke supplier',
@@ -39,7 +37,6 @@ enum StockMovementType: string
         return match ($this) {
             self::In => 'success',
             self::Sale => 'neutral',
-            self::RefundRestock => 'neutral',
             self::TransferOut => 'neutral',
             self::TransferIn => 'neutral',
             self::ReturnToSupplier => 'neutral',

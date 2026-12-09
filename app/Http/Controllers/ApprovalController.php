@@ -19,7 +19,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 /**
- * Kotak persetujuan Dosen Pengawas (SCR-21). Refund, opname, dan pencairan diputuskan
+ * Kotak persetujuan Dosen Pengawas (SCR-21). Opname dan pencairan diputuskan
  * di halaman detailnya masing-masing; sisanya langsung di sini.
  */
 class ApprovalController extends Controller
@@ -28,7 +28,7 @@ class ApprovalController extends Controller
     {
         Gate::authorize('decide');
         $items = $inbox->all();
-        $tab = $request->input('tab', collect($items)->filter(fn ($c) => $c->isNotEmpty())->keys()->first() ?? 'refund');
+        $tab = $request->input('tab', collect($items)->filter(fn ($c) => $c->isNotEmpty())->keys()->first() ?? 'payout');
 
         return view('approvals.index', ['items' => $items, 'tab' => $tab]);
     }

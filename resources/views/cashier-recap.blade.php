@@ -14,19 +14,17 @@
                 <th scope="col" class="th">Kasir</th>
                 <th scope="col" class="th text-right">Transaksi</th>
                 <th scope="col" class="th text-right">Total QRIS LUNAS</th>
-                <th scope="col" class="th text-right">Refund</th>
                 <th scope="col" class="th">Ditandai LAP-08</th>
                 <th scope="col" class="th">Pertama – terakhir</th>
             </tr>
         </thead>
         <tbody>
             @forelse ($rows as $row)
-                @php $user = $users->get($row->cashier_id); $userRefunds = $refunds->get($row->cashier_id, collect()); @endphp
+                @php $user = $users->get($row->cashier_id); @endphp
                 <tr>
                     <td class="td"><span class="font-bold">{{ $user?->name }}</span> @if ($user)<x-role-chip :user="$user" class="ml-1" />@endif</td>
                     <td class="td td-num">{{ $row->trx }}</td>
                     <td class="td td-num text-[16px]">{{ rupiah($row->amount) }}</td>
-                    <td class="td td-num">{{ $userRefunds->count() ? $userRefunds->count().' · '.rupiah($userRefunds->sum('total')) : '-' }}</td>
                     <td class="td text-[14px]">
                         @if ($row->by_admin)<x-chip tone="warning" icon="shield">{{ $row->by_admin }} dilayani Admin</x-chip>@endif
                         @if ($row->self_supplied)<x-chip tone="warning">{{ $row->self_supplied }} barang sendiri</x-chip>@endif
@@ -35,10 +33,10 @@
                     <td class="td text-caption text-ink-3">{{ wib_datetime($row->first_at) }} – {{ wib_time($row->last_at) }}</td>
                 </tr>
             @empty
-                <tr><td colspan="6"><x-empty icon="users-round" title="Tidak ada transaksi di rentang ini" /></td></tr>
+                <tr><td colspan="5"><x-empty icon="users-round" title="Tidak ada transaksi di rentang ini" /></td></tr>
             @endforelse
             @if ($rows->isNotEmpty())
-                <tr><td class="td font-bold">Total</td><td class="td td-num">{{ $rows->sum('trx') }}</td><td class="td td-num text-[16px]">{{ rupiah($rows->sum('amount')) }}</td><td class="td" colspan="3"></td></tr>
+                <tr><td class="td font-bold">Total</td><td class="td td-num">{{ $rows->sum('trx') }}</td><td class="td td-num text-[16px]">{{ rupiah($rows->sum('amount')) }}</td><td class="td" colspan="2"></td></tr>
             @endif
         </tbody>
     </x-table>

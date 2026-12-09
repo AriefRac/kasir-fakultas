@@ -10,15 +10,12 @@ use App\Enums\PayoutStatus;
 use App\Enums\RecipientType;
 use App\Enums\ReconDayStatus;
 use App\Enums\ReconStatus;
-use App\Enums\RefundStatus;
 use App\Enums\RequestStatus;
-use App\Enums\TransactionStatus;
 use App\Models\BankAccountCorrection;
 use App\Models\Payout;
 use App\Models\PayoutAdjustment;
 use App\Models\PayoutPeriod;
 use App\Models\ReconciliationDay;
-use App\Models\Refund;
 use App\Models\StockOpnameLine;
 use App\Models\Supplier;
 use App\Models\Transaction;
@@ -34,7 +31,7 @@ use Illuminate\Validation\ValidationException;
  * Pencairan Jumat (FR-PCR-01..07, 12, 13; PLAN D1, D12).
  *
  * Invarian (PLAN §4): Σ QRIS masuk (tanpa kelebihan bayar & dana belum teridentifikasi, setelah MDR)
- * − Σ refund = Σ dibayar ke supplier + pendapatan pengelola + Σ perubahan saldo terbawa.
+ * = Σ dibayar ke supplier + pendapatan pengelola + Σ perubahan saldo terbawa. Refund dihapus di PRD v2.0.
  */
 class PayoutService
 {
@@ -101,7 +98,6 @@ class PayoutService
 
         DB::transaction(function () use ($period): void {
             Transaction::query()->where('payout_period_id', $period->id)->update(['payout_period_id' => null]);
-            Refund::query()->where('payout_period_id', $period->id)->update(['payout_period_id' => null]);
             UnfundedClaim::query()->where('payout_period_id', $period->id)->update(['payout_period_id' => null]);
             StockOpnameLine::query()->where('payout_period_id', $period->id)->update(['payout_period_id' => null]);
             $period->payouts()->delete();
@@ -114,14 +110,6 @@ class PayoutService
                 ->get();
             $included = $candidates->filter(fn (Transaction $t): bool => $t->isSettled())->values();
             Transaction::query()->whereIn('id', $included->pluck('id'))->update(['payout_period_id' => $period->id]);
-
-            $refunds = Refund::query()
-                ->with('items.transactionItem')
-                ->whereIn('status', [RefundStatus::Approved, RefundStatus::Paid])
-                ->whereNull('payout_period_id')
-                ->whereHas('transaction', fn ($q) => $q->whereNotNull('payout_period_id'))
-                ->get();
-            Refund::query()->whereIn('id', $refunds->pluck('id'))->update(['payout_period_id' => $period->id]);
 
             $claims = UnfundedClaim::query()
                 ->with('transaction')
@@ -143,7 +131,7 @@ class PayoutService
             /** @var array<int, array{gross:int, deductions:int, adjustments:int, lines:list<array<string, mixed>>}> $suppliers */
             $suppliers = [];
             $manager = ['gross' => 0, 'deductions' => 0, 'adjustments' => 0, 'lines' => []];
-            $totals = ['markup' => 0, 'cold' => 0, 'markup_refunded' => 0, 'cold_refunded' => 0, 'mdr' => 0, 'unfunded' => 0, 'stock_loss' => 0, 'adjustments' => 0, 'qris_in' => 0, 'refunds_out' => 0, 'sales' => 0];
+            $totals = ['markup' => 0, 'cold' => 0, 'mdr' => 0, 'unfunded' => 0, 'stock_loss' => 0, 'adjustments' => 0, 'qris_in' => 0, 'sales' => 0];
 
             $add = function (array &$bucket, string $field, int $amount, PayoutLineSource $source, ?Model $reference, string $description, int $sign = 1): void {
                 if ($amount === 0) {
@@ -184,21 +172,6 @@ class PayoutService
                     ->filter(fn ($p) => $p->recon_status === ReconStatus::Matched && $p->mutation !== null)
                     ->sum(fn ($p) => $p->mutation->amount);
                 $totals['qris_in'] += (int) $received - (int) ($transaction->overpayment->amount ?? 0) - $mdr;
-            }
-
-            foreach ($refunds as $refund) {
-                $totals['refunds_out'] += $refund->total;
-                foreach ($refund->items as $line) {
-                    $item = $line->transactionItem;
-                    $supplierBucket($item->supplier_id);
-                    $label = $refund->code.' · '.$item->receiptLabel().' × '.$line->qty;
-                    $add($suppliers[$item->supplier_id], 'deductions', $item->purchase_price * $line->qty, PayoutLineSource::Refund, $refund, $label, -1);
-                    $markup = $item->markup_unit * $line->qty;
-                    $cold = $item->cold_fee * $line->qty;
-                    $totals['markup_refunded'] += $markup;
-                    $totals['cold_refunded'] += $cold;
-                    $add($manager, 'deductions', $markup + $cold, PayoutLineSource::Refund, $refund, $label, -1);
-                }
             }
 
             foreach ($claims as $claim) {
@@ -277,7 +250,7 @@ class PayoutService
             ]);
             $managerPayout->lines()->createMany($manager['lines']);
 
-            $left = $totals['qris_in'] - $totals['refunds_out'];
+            $left = $totals['qris_in'];
             $right = $supplierPayable + $managerNet + $carryChange;
 
             $period->fill([
@@ -288,11 +261,10 @@ class PayoutService
                     'flagged' => $included->filter(fn (Transaction $t): bool => $t->served_by_admin || $t->self_supplied)->count(),
                     'sales_total' => $totals['sales'],
                     'qris_in' => $totals['qris_in'],
-                    'refunds_out' => $totals['refunds_out'],
                     'supplier_payable' => $supplierPayable,
                     'carry_change' => $carryChange,
-                    'markup_net' => $totals['markup'] - $totals['markup_refunded'],
-                    'cold_net' => $totals['cold'] - $totals['cold_refunded'],
+                    'markup_net' => $totals['markup'],
+                    'cold_net' => $totals['cold'],
                     'mdr' => $totals['mdr'],
                     'unfunded' => $totals['unfunded'],
                     'stock_loss' => $totals['stock_loss'],
@@ -413,7 +385,7 @@ class PayoutService
         $summary = $period->summary ?? [];
         if (! ($summary['balanced'] ?? false)) {
             throw ValidationException::withMessages([
-                'period' => 'Invarian tidak seimbang: dana masuk − refund '.rupiah((int) ($summary['left'] ?? 0)).' ≠ pencairan + pendapatan pengelola + saldo terbawa '.rupiah((int) ($summary['right'] ?? 0)).'.',
+                'period' => 'Invarian tidak seimbang: dana masuk '.rupiah((int) ($summary['left'] ?? 0)).' ≠ pencairan + pendapatan pengelola + saldo terbawa '.rupiah((int) ($summary['right'] ?? 0)).'.',
             ]);
         }
 
@@ -612,7 +584,6 @@ class PayoutService
         return Transaction::query()
             ->whereNull('payout_period_id')
             ->where('paid_at', '<=', $period->ends_at)
-            ->where('status', '!=', TransactionStatus::Refunded)
             ->count();
     }
 }

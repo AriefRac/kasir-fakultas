@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Models\Transaction;
 use App\Models\User;
-use App\Services\RefundService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
@@ -44,15 +43,13 @@ class TransactionController extends Controller
         ]);
     }
 
-    public function show(Transaction $transaction, RefundService $refunds): View
+    public function show(Transaction $transaction): View
     {
         Gate::authorize('view-transaction', $transaction);
-        $transaction->load(['items', 'payments.mutation', 'cashier', 'overpayment', 'refunds.items', 'refunds.requester', 'unfundedClaims.proposer']);
+        $transaction->load(['items', 'payments.mutation', 'cashier', 'overpayment', 'unfundedClaims.proposer']);
 
         return view('transactions.show', [
             'transaction' => $transaction,
-            'pending' => $refunds->pendingQuantities($transaction),
-            'canRefund' => Gate::allows('request-refund', $transaction),
             'canSeeCost' => Gate::allows('view-cost'),
         ]);
     }

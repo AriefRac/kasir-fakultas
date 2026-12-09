@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Refund;
 use App\Models\Transaction;
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -39,16 +38,10 @@ class CashierRecapController extends Controller
             ->get();
 
         $users = User::query()->whereIn('id', $rows->pluck('cashier_id'))->get()->keyBy('id');
-        $refunds = Refund::query()
-            ->whereHas('transaction', fn ($q) => $q->whereBetween('paid_at', [$from, $to]))
-            ->with('transaction:id,cashier_id')
-            ->get()
-            ->groupBy(fn (Refund $r) => $r->transaction->cashier_id);
 
         return view('cashier-recap', [
             'rows' => $rows,
             'users' => $users,
-            'refunds' => $refunds,
             'from' => $from,
             'to' => $to,
             'cashiers' => User::query()->whereIn('role', ['kasir', 'admin'])->orderBy('name')->pluck('name', 'id'),

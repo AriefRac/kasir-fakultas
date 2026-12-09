@@ -60,7 +60,7 @@ Task 8 tidak bergantung pada task lain selain 0, jadi bisa dikerjakan kapan saja
 
 ## Fase 1 — Refund dihapus
 
-- [ ] **1. Hapus modul refund** (PRD 2.2, §6.6, §9.5; FR-STK-02; kriteria PRD 6.4 LUNAS final; design §5.1, §7.4, §7.5, §9.1, §10.1)
+- [x] **1. Hapus modul refund** (PRD 2.2, §6.6, §9.5; FR-STK-02; kriteria PRD 6.4 LUNAS final; design §5.1, §7.4, §7.5, §9.1, §10.1)
   - tes:
     - baru `tests/Feature/RefundRemovedTest.php`: route `refunds.*` tidak terdaftar dan URI `refund`, `transaksi/{id}/refund` → 404; halaman transaksi tidak memuat aksi refund; kotak persetujuan Dosen tidak memuat refund; `TransactionStatus` hanya `paid`, `unfunded`; `StockMovementType` tanpa `refund_restock`.
     - ubah bagian refund di `tests/Feature/PayoutTest.php`, `StockTest.php`, `PagesTest.php`.

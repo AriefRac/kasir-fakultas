@@ -3,7 +3,7 @@
     $statusFilters = ['' => 'Semua'] + \App\Enums\TransactionStatus::options();
 @endphp
 <x-layouts.app :title="$isKasir ? 'Riwayat transaksi' : 'Transaksi'">
-    <x-page-header :title="$isKasir ? 'Riwayat transaksi' : 'Transaksi'" :subtitle="$isKasir ? 'Transaksi yang Anda layani. Ajukan refund dari halaman detail.' : 'Semua transaksi LUNAS. Pembatalan sebelum lunas tidak disimpan di sini; lihat log pembatalan kasir.'" />
+    <x-page-header :title="$isKasir ? 'Riwayat transaksi' : 'Transaksi'" :subtitle="$isKasir ? 'Transaksi yang Anda layani. Transaksi LUNAS bersifat final.' : 'Semua transaksi LUNAS. Pembatalan sebelum lunas tidak disimpan di sini; lihat log pembatalan kasir.'" />
 
     <x-alert tone="info" class="mb-4" title="Laptop mati atau browser tertutup setelah pembeli membayar?">
         Cari no. referensi pembayaran di bawah. Jika transaksi tidak ditemukan, ulangi transaksi di Kasir dengan no. referensi yang sama.

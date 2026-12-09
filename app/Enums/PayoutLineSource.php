@@ -9,7 +9,6 @@ enum PayoutLineSource: string
     case PurchasePrice = 'purchase_price';
     case Markup = 'markup';
     case ColdFee = 'cold_fee';
-    case Refund = 'refund';
     case Unfunded = 'unfunded';
     case StockLoss = 'stock_loss';
     case Adjustment = 'adjustment';
@@ -22,7 +21,6 @@ enum PayoutLineSource: string
             self::PurchasePrice => 'Harga beli',
             self::Markup => 'Markup',
             self::ColdFee => 'Biaya showcase',
-            self::Refund => 'Refund',
             self::Unfunded => 'Tanpa dana',
             self::StockLoss => 'Kehilangan stok',
             self::Adjustment => 'Penyesuaian',
@@ -40,7 +38,6 @@ enum PayoutLineSource: string
             self::PurchasePrice => 'neutral',
             self::Markup => 'neutral',
             self::ColdFee => 'neutral',
-            self::Refund => 'neutral',
             self::Unfunded => 'neutral',
             self::StockLoss => 'neutral',
             self::Adjustment => 'neutral',

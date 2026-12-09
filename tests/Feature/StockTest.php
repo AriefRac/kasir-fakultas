@@ -88,7 +88,7 @@ it('routes opname approval: cashier → admin, admin → dosen, never the counte
     assertStockInvariant();
 });
 
-it('keeps placement stock equal to the sum of verified movements after sales and refunds', function () {
+it('keeps placement stock equal to the sum of verified movements after sales', function () {
     $placement = placementWithStock(stock: 20);
     $kasir = kasir();
     sell($kasir, [[$placement, 3]]);

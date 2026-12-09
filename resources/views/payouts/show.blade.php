@@ -33,7 +33,7 @@
 
     <div class="mb-6 grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr))]">
         <x-kpi icon="store" label="Dibayar ke supplier" :value="rupiah($s['supplier_payable'] ?? 0)" :note="$period->supplierPayouts->where('payable', '>', 0)->count().' penerima'" tone="teal" />
-        <x-kpi icon="percent" label="Markup bersih" :value="rupiah($s['markup_net'] ?? 0)" note="Setelah refund" tone="teal" />
+        <x-kpi icon="percent" label="Markup bersih" :value="rupiah($s['markup_net'] ?? 0)" note="Dari penjualan periode ini" tone="teal" />
         <x-kpi icon="map-pin" label="Biaya showcase bersih" :value="rupiah($s['cold_net'] ?? 0)" note="Tambahan harga per showcase" tone="neutral" />
         <x-kpi icon="wallet" label="Pendapatan pengelola" :value="rupiah($s['manager_income'] ?? 0)" :note="'Setelah MDR, TANPA_DANA, kehilangan stok'" tone="primary" />
     </div>
@@ -47,7 +47,7 @@
                             <th scope="col" class="th">Supplier</th>
                             <th scope="col" class="th">Rekening</th>
                             <th scope="col" class="th text-right">Hak</th>
-                            <th scope="col" class="th text-right">Refund</th>
+                            <th scope="col" class="th text-right">Potongan</th>
                             <th scope="col" class="th text-right">Penyesuaian</th>
                             <th scope="col" class="th text-right">Saldo terbawa</th>
                             <th scope="col" class="th text-right">Diterima</th>
@@ -177,7 +177,6 @@
                 </ul>
                 <dl class="mt-4 space-y-1 border-t border-line pt-3 text-[14px]">
                     <div class="flex justify-between"><dt class="text-ink-2">QRIS masuk (bersih)</dt><dd class="font-bold">{{ rupiah($s['qris_in'] ?? 0) }}</dd></div>
-                    <div class="flex justify-between"><dt class="text-ink-2">− Refund keluar</dt><dd class="font-bold">{{ rupiah($s['refunds_out'] ?? 0) }}</dd></div>
                     <div class="flex justify-between border-t border-line pt-1"><dt class="font-bold">Dana tersedia</dt><dd class="font-bold">{{ rupiah($s['left'] ?? 0) }}</dd></div>
                     <div class="flex justify-between"><dt class="text-ink-2">Supplier + pengelola + saldo terbawa</dt><dd class="font-bold">{{ rupiah($s['right'] ?? 0) }}</dd></div>
                     @if (($s['mdr'] ?? 0) || ($s['unfunded'] ?? 0) || ($s['stock_loss'] ?? 0))

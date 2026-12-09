@@ -5,13 +5,11 @@ namespace App\Services;
 use App\Enums\ClaimStatus;
 use App\Enums\OpnameStatus;
 use App\Enums\PayoutPeriodStatus;
-use App\Enums\RefundStatus;
 use App\Enums\RequestStatus;
 use App\Enums\Role;
 use App\Enums\UserStatus;
 use App\Models\BankAccountCorrection;
 use App\Models\PayoutPeriod;
-use App\Models\Refund;
 use App\Models\SettingChangeRequest;
 use App\Models\StockOpname;
 use App\Models\UnfundedClaim;
@@ -29,7 +27,6 @@ class ApprovalInbox
     public function all(): array
     {
         return [
-            'refund' => Refund::query()->with(['transaction', 'requester', 'items.transactionItem'])->where('status', RefundStatus::Requested)->oldest()->get(),
             'payout' => PayoutPeriod::query()->with('submitter')->where('status', PayoutPeriodStatus::Submitted)->oldest('submitted_at')->get(),
             'unfunded' => UnfundedClaim::query()->with(['transaction.payments', 'proposer'])->where('status', ClaimStatus::Proposed)->oldest()->get(),
             'markup' => SettingChangeRequest::query()->with('requester')->where('status', RequestStatus::Requested)->oldest()->get(),
@@ -41,8 +38,7 @@ class ApprovalInbox
 
     public function count(): int
     {
-        return Refund::query()->where('status', RefundStatus::Requested)->count()
-            + PayoutPeriod::query()->where('status', PayoutPeriodStatus::Submitted)->count()
+        return PayoutPeriod::query()->where('status', PayoutPeriodStatus::Submitted)->count()
             + UnfundedClaim::query()->where('status', ClaimStatus::Proposed)->count()
             + SettingChangeRequest::query()->where('status', RequestStatus::Requested)->count()
             + StockOpname::query()->where('status', OpnameStatus::Submitted)->where('counter_role', Role::Admin)->count()

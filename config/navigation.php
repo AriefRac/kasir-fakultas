@@ -29,7 +29,6 @@ return [
         ],
         'Keuangan' => [
             ['label' => 'Pencairan Jumat', 'route' => 'payouts.index', 'icon' => 'calendar-days', 'active' => 'payouts.*'],
-            ['label' => 'Refund', 'route' => 'refunds.index', 'icon' => 'undo-2', 'active' => 'refunds.*'],
             ['label' => 'Kelebihan bayar', 'route' => 'overpayments.index', 'icon' => 'wallet', 'active' => 'overpayments.*'],
         ],
         'Master data' => [
@@ -56,7 +55,6 @@ return [
             ['label' => 'Stok', 'route' => 'stock.index', 'icon' => 'package', 'active' => 'stock.*'],
             ['label' => 'Rekonsiliasi QRIS', 'route' => 'recon.index', 'icon' => 'qr-code', 'active' => 'recon.*'],
             ['label' => 'Pencairan Jumat', 'route' => 'payouts.index', 'icon' => 'calendar-days', 'active' => 'payouts.*'],
-            ['label' => 'Refund', 'route' => 'refunds.index', 'icon' => 'undo-2', 'active' => 'refunds.*'],
         ],
         'Master data' => [
             ['label' => 'Produk & penempatan', 'route' => 'products.index', 'icon' => 'tag', 'active' => 'products.*|placements.*'],

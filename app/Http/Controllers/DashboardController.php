@@ -8,13 +8,11 @@ use App\Enums\OpnameStatus;
 use App\Enums\OverpaymentStatus;
 use App\Enums\PayoutPeriodStatus;
 use App\Enums\ReconDayStatus;
-use App\Enums\RefundStatus;
 use App\Enums\Role;
 use App\Models\Overpayment;
 use App\Models\Payment;
 use App\Models\PayoutPeriod;
 use App\Models\ReconciliationDay;
-use App\Models\Refund;
 use App\Models\StockMovement;
 use App\Models\StockOpname;
 use App\Models\Transaction;
@@ -88,7 +86,6 @@ class DashboardController extends Controller
             ['Hari belum direkonsiliasi', $unreconciledDays, route('recon.index'), 'qr-code'],
             ['Rusak/kedaluwarsa perlu diverifikasi', StockMovement::query()->where('status', MovementStatus::Pending)->count(), route('stock.movements', ['status' => 'pending']), 'package'],
             ['Opname kasir menunggu persetujuan', StockOpname::query()->where('status', OpnameStatus::Submitted)->where('counter_role', Role::Kasir)->count(), route('stock.opnames.index'), 'clipboard-check'],
-            ['Refund disetujui, belum ditransfer', Refund::query()->where('status', RefundStatus::Approved)->count(), route('refunds.index', ['status' => 'approved']), 'undo-2'],
             ['Kelebihan bayar belum dikembalikan', Overpayment::query()->where('status', OverpaymentStatus::Open)->count(), route('overpayments.index'), 'wallet'],
         ];
 

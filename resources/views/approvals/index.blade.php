@@ -1,6 +1,5 @@
 @php
     $tabs = [
-        'refund' => ['Refund', 'undo-2'],
         'payout' => ['Pencairan', 'calendar-days'],
         'unfunded' => ['Tanpa dana', 'circle-alert'],
         'markup' => ['Markup', 'percent'],
@@ -22,28 +21,6 @@
 
     <div class="flex flex-col gap-4">
         @switch($tab)
-            @case('refund')
-                @forelse ($items['refund'] as $refund)
-                    <x-card>
-                        <div class="flex flex-wrap items-start justify-between gap-4">
-                            <div>
-                                <p class="text-[18px] font-bold">{{ rupiah($refund->total) }} <span class="text-[15px] font-semibold text-ink-2">· {{ $refund->code }} · {{ $refund->transaction->number }}</span></p>
-                                <p class="mt-1 text-[15px]">{{ $refund->items->map(fn ($l) => $l->transactionItem->receiptLabel().' ×'.$l->qty.($l->restock ? ' (kembali ke stok)' : ''))->implode(', ') }}</p>
-                                <p class="mt-1 text-[15px] text-ink-2">Alasan: {{ $refund->reason }}</p>
-                                <p class="mt-1 text-caption text-ink-3">Diajukan {{ $refund->requester->name }}, {{ wib_datetime($refund->created_at) }}</p>
-                            </div>
-                            <div class="flex flex-wrap gap-2">
-                                <x-button variant="secondary" size="sm" :href="route('refunds.show', $refund)">Detail</x-button>
-                                <x-confirm :action="route('refunds.decide', $refund)" title="Setujui refund {{ rupiah($refund->total) }}?" trigger="Setujui" trigger-variant="primary" :fields="['decision' => 'approve']" confirm="Setujui" reason="note" reason-label="Catatan (opsional)" :reason-required="false">Porsi supplier, markup, dan biaya showcase ikut dibatalkan.</x-confirm>
-                                <x-confirm :action="route('refunds.decide', $refund)" title="Tolak refund?" variant="danger" trigger="Tolak" :fields="['decision' => 'reject']" confirm="Tolak" reason="note" reason-label="Alasan penolakan">Pembeli tidak menerima pengembalian dana.</x-confirm>
-                            </div>
-                        </div>
-                    </x-card>
-                @empty
-                    <x-card><x-empty icon="undo-2" title="Tidak ada refund yang menunggu" /></x-card>
-                @endforelse
-                @break
-
             @case('payout')
                 @forelse ($items['payout'] as $period)
                     <x-card>

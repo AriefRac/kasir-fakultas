@@ -3,10 +3,8 @@
 namespace App\Providers;
 
 use App\Enums\PayoutPeriodStatus;
-use App\Enums\RefundStatus;
 use App\Models\Placement;
 use App\Models\Product;
-use App\Models\Refund;
 use App\Models\StockOpname;
 use App\Models\Supplier;
 use App\Models\Transaction;
@@ -75,11 +73,6 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('approve-duplicate-reference', fn (User $u): bool => $u->isAdmin());
         Gate::define('view-transaction', fn (User $u, Transaction $t): bool => $u->isAdmin() || $u->isDosen() || ($u->isKasir() && $t->cashier_id === $u->id));
         Gate::define('view-cashier-recap', fn (User $u): bool => $u->isAdmin() || $u->isDosen());
-
-        // Refund
-        Gate::define('request-refund', fn (User $u, Transaction $t): bool => $u->isAdmin() || ($u->isKasir() && $t->cashier_id === $u->id));
-        Gate::define('decide-refund', fn (User $u, ?Refund $r = null): bool => $u->isDosen() && ($r === null || $r->status === RefundStatus::Requested));
-        Gate::define('pay-refund', fn (User $u): bool => $u->isAdmin());
 
         // Keuangan
         Gate::define('view-finance', fn (User $u): bool => $u->isAdmin() || $u->isDosen());

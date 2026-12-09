@@ -13,7 +13,6 @@ use App\Http\Controllers\PlacementController;
 use App\Http\Controllers\PosController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ReconciliationController;
-use App\Http\Controllers\RefundController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SettingController;
 use App\Http\Controllers\ShowcaseController;
@@ -48,20 +47,14 @@ Route::middleware(['auth', 'usable'])->group(function () {
             Route::get('/struk/{transaction}', [PosController::class, 'receipt'])->name('receipt');
         });
 
-        // Riwayat transaksi & refund — LAP-01, FR-RFD
+        // Riwayat transaksi — LAP-01 (refund dihapus di PRD v2.0)
         Route::get('/transaksi', [TransactionController::class, 'index'])->name('transactions.index');
         Route::get('/transaksi/{transaction}', [TransactionController::class, 'show'])->name('transactions.show');
-        Route::post('/transaksi/{transaction}/refund', [RefundController::class, 'store'])->middleware('role:admin,kasir')->name('refunds.store');
         Route::post('/transaksi/{transaction}/tanpa-dana', [ReconciliationController::class, 'proposeUnfunded'])->middleware('role:admin')->name('unfunded.store');
 
         Route::middleware('role:admin,dosen')->group(function () {
-            Route::get('/refund', [RefundController::class, 'index'])->name('refunds.index');
-            Route::get('/refund/{refund}', [RefundController::class, 'show'])->name('refunds.show');
-            Route::get('/refund/{refund}/bukti', [RefundController::class, 'proof'])->name('refunds.proof');
             Route::get('/rekap-kasir', CashierRecapController::class)->name('cashier-recap');
         });
-        Route::post('/refund/{refund}/keputusan', [RefundController::class, 'decide'])->middleware('role:dosen')->name('refunds.decide');
-        Route::post('/refund/{refund}/transfer', [RefundController::class, 'pay'])->middleware('role:admin')->name('refunds.pay');
 
         // Stok — FR-STK
         Route::prefix('stok')->name('stock.')->group(function () {

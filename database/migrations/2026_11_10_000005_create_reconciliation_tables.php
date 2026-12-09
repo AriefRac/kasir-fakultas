@@ -7,38 +7,10 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration
 {
     /**
-     * Refund, klaim TANPA_DANA, dan rekonsiliasi QRIS (PRD 6.6–6.7, PLAN D4).
+     * Klaim TANPA_DANA dan rekonsiliasi QRIS (PRD 6.7, PLAN D4). Refund dihapus di PRD v2.0.
      */
     public function up(): void
     {
-        Schema::create('refunds', function (Blueprint $table) {
-            $table->id();
-            $table->string('code', 30)->unique();
-            $table->foreignId('transaction_id')->constrained();
-            $table->unsignedBigInteger('total');
-            $table->text('reason');
-            $table->foreignId('requested_by')->constrained('users');
-            $table->string('status', 20)->default('requested');
-            $table->foreignId('decided_by')->nullable()->constrained('users')->nullOnDelete();
-            $table->timestamp('decided_at')->nullable();
-            $table->text('decision_note')->nullable();
-            $table->foreignId('paid_by')->nullable()->constrained('users')->nullOnDelete();
-            $table->timestamp('paid_at')->nullable();
-            $table->string('proof_path')->nullable();
-            $table->foreignId('payout_period_id')->nullable()->constrained()->nullOnDelete();
-            $table->timestamps();
-        });
-
-        Schema::create('refund_items', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('refund_id')->constrained()->cascadeOnDelete();
-            $table->foreignId('transaction_item_id')->constrained();
-            $table->unsignedInteger('qty');
-            $table->unsignedBigInteger('amount');
-            $table->boolean('restock')->default(false);
-            $table->timestamps();
-        });
-
         Schema::create('unfunded_claims', function (Blueprint $table) {
             $table->id();
             $table->foreignId('transaction_id')->constrained();
@@ -86,7 +58,5 @@ return new class extends Migration
         Schema::dropIfExists('bank_mutations');
         Schema::dropIfExists('reconciliation_days');
         Schema::dropIfExists('unfunded_claims');
-        Schema::dropIfExists('refund_items');
-        Schema::dropIfExists('refunds');
     }
 };
