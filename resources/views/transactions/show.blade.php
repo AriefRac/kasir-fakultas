@@ -28,10 +28,10 @@
                             <tr>
                                 <td class="td"><span class="font-bold">{{ $item->product_name }}</span> <span class="text-ink-3">· {{ $item->showcase_name }}</span> @if ($item->is_cold)<x-cold />@endif</td>
                                 <td class="td td-num">{{ $item->qty }}</td>
-                                <td class="td td-num">{{ rupiah($item->selling_price) }}</td>
+                                <td class="td td-num">{{ rupiah($item->final_selling_price) }}</td>
                                 @if ($canSeeCost)
-                                    <td class="td td-num">{{ rupiah($item->purchase_price) }}</td>
-                                    <td class="td td-num">{{ rupiah($item->markup_unit) }}@if ($item->cold_fee)<div class="text-caption font-normal text-ink-3">+ showcase {{ rupiah($item->cold_fee) }}</div>@endif</td>
+                                    <td class="td td-num">{{ rupiah($item->supplier_net_unit) }}</td>
+                                    <td class="td td-num">{{ rupiah($item->commission_unit) }}@if ($item->cold_fee)<div class="text-caption font-normal text-ink-3">+ showcase {{ rupiah($item->cold_fee) }}</div>@endif</td>
                                 @endif
                                 <td class="td td-num">{{ rupiah($item->subtotal) }}</td>
                             </tr>

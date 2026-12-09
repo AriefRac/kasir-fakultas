@@ -155,8 +155,8 @@ class PayoutService
                 foreach ($transaction->items as $item) {
                     $supplierBucket($item->supplier_id);
                     $label = $transaction->number.' · '.$item->receiptLabel().' × '.$item->qty;
-                    $add($suppliers[$item->supplier_id], 'gross', $item->purchase_price * $item->qty, PayoutLineSource::PurchasePrice, $item, $label);
-                    $markup = $item->markup_unit * $item->qty;
+                    $add($suppliers[$item->supplier_id], 'gross', $item->supplier_net_unit * $item->qty, PayoutLineSource::PurchasePrice, $item, $label);
+                    $markup = $item->commission_unit * $item->qty;
                     $cold = $item->cold_fee * $item->qty;
                     $totals['markup'] += $markup;
                     $totals['cold'] += $cold;

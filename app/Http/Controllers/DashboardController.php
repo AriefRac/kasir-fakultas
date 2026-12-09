@@ -37,7 +37,7 @@ class DashboardController extends Controller
         $periodItems = TransactionItem::query()->whereHas('transaction', $paidInPeriod);
 
         $omzet = (int) Transaction::query()->tap($paidInPeriod)->sum('total');
-        $markup = (int) (clone $periodItems)->sum(DB::raw('markup_unit * qty'));
+        $markup = (int) (clone $periodItems)->sum(DB::raw('commission_unit * qty'));
         $cold = (int) (clone $periodItems)->sum(DB::raw('cold_fee * qty'));
         $count = Transaction::query()->tap($paidInPeriod)->count();
 

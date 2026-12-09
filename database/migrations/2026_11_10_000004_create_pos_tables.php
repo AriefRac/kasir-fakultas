@@ -57,11 +57,12 @@ return new class extends Migration
             $table->string('product_name');
             $table->string('showcase_name');
             $table->boolean('is_cold')->default(false);
-            $table->unsignedBigInteger('purchase_price');
-            $table->unsignedSmallInteger('markup_bp');
-            $table->unsignedBigInteger('markup_unit');
+            $table->unsignedBigInteger('base_selling_price');
+            $table->unsignedSmallInteger('commission_bp');
+            $table->unsignedBigInteger('commission_unit');
+            $table->unsignedBigInteger('supplier_net_unit');
             $table->unsignedBigInteger('cold_fee');
-            $table->unsignedBigInteger('selling_price');
+            $table->unsignedBigInteger('final_selling_price');
             $table->unsignedInteger('qty');
             $table->unsignedBigInteger('subtotal');
             $table->unsignedBigInteger('showcase_fee')->nullable();

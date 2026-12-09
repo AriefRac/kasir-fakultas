@@ -206,13 +206,12 @@ class CheckoutService
                     'product_name' => $item['product_name'],
                     'showcase_name' => $item['showcase_name'],
                     'is_cold' => $item['is_cold'],
-                    // Kolom transaction_items masih bernama lama sampai task 4 (snapshot komisi):
-                    // purchase_price = hak supplier per unit, markup_* = komisi, selling_price = harga akhir.
-                    'purchase_price' => $item['supplier_net_unit'],
-                    'markup_bp' => $item['commission_bp'],
-                    'markup_unit' => $item['commission_unit'],
+                    'base_selling_price' => $item['base_selling_price'],
+                    'commission_bp' => $item['commission_bp'],
+                    'commission_unit' => $item['commission_unit'],
+                    'supplier_net_unit' => $item['supplier_net_unit'],
                     'cold_fee' => $item['cold_fee'],
-                    'selling_price' => $item['final_selling_price'],
+                    'final_selling_price' => $item['final_selling_price'],
                     'qty' => $item['qty'],
                     'subtotal' => $item['subtotal'],
                 ]);

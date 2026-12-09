@@ -17,11 +17,12 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string $product_name
  * @property string $showcase_name
  * @property bool $is_cold
- * @property int $purchase_price
- * @property int $markup_bp
- * @property int $markup_unit
+ * @property int $base_selling_price
+ * @property int $commission_bp
+ * @property int $commission_unit
+ * @property int $supplier_net_unit
  * @property int $cold_fee
- * @property int $selling_price
+ * @property int $final_selling_price
  * @property int $qty
  * @property int $subtotal
  * @property-read Transaction $transaction
@@ -36,11 +37,12 @@ class TransactionItem extends Model
     {
         return [
             'is_cold' => 'boolean',
-            'purchase_price' => 'integer',
-            'markup_bp' => 'integer',
-            'markup_unit' => 'integer',
+            'base_selling_price' => 'integer',
+            'commission_bp' => 'integer',
+            'commission_unit' => 'integer',
+            'supplier_net_unit' => 'integer',
             'cold_fee' => 'integer',
-            'selling_price' => 'integer',
+            'final_selling_price' => 'integer',
             'qty' => 'integer',
             'subtotal' => 'integer',
         ];

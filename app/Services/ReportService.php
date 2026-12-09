@@ -112,7 +112,7 @@ class ReportService
             'item' => $i->product_name,
             'showcase' => $i->showcase_name.($i->is_cold ? ' (dingin)' : ''),
             'qty' => $i->qty,
-            'price' => $i->selling_price,
+            'price' => $i->final_selling_price,
             'subtotal' => $i->subtotal,
             'reference' => $i->transaction->referenceNumbers(),
             'status' => $i->transaction->status->label(),
@@ -153,10 +153,10 @@ class ReportService
 
         $groups = [];
         foreach ($items as $item) {
-            $key = $item->product_id.'|'.$item->supplier_id.'|'.$item->purchase_price.'|'.$item->markup_unit;
-            $groups[$key] ??= ['product' => $item->product_name, 'supplier' => $item->supplier->name, 'qty' => 0, 'purchase_price' => $item->purchase_price, 'markup_unit' => $item->markup_unit, 'markup_total' => 0, 'cold_total' => 0];
+            $key = $item->product_id.'|'.$item->supplier_id.'|'.$item->supplier_net_unit.'|'.$item->commission_unit;
+            $groups[$key] ??= ['product' => $item->product_name, 'supplier' => $item->supplier->name, 'qty' => 0, 'purchase_price' => $item->supplier_net_unit, 'markup_unit' => $item->commission_unit, 'markup_total' => 0, 'cold_total' => 0];
             $groups[$key]['qty'] += $item->qty;
-            $groups[$key]['markup_total'] += $item->markup_unit * $item->qty;
+            $groups[$key]['markup_total'] += $item->commission_unit * $item->qty;
             $groups[$key]['cold_total'] += $item->cold_fee * $item->qty;
         }
         $rows = collect($groups)->map(fn (array $g) => $g + [
@@ -287,12 +287,12 @@ class ReportService
 
         $itemIds = $payout->lines->where('source', PayoutLineSource::PurchasePrice)->pluck('reference_id');
         $items = TransactionItem::query()->whereIn('id', $itemIds)->get();
-        $rows = $items->groupBy(fn ($i) => $i->product_name.'|'.$i->showcase_name.'|'.$i->purchase_price)->map(fn ($group) => [
+        $rows = $items->groupBy(fn ($i) => $i->product_name.'|'.$i->showcase_name.'|'.$i->supplier_net_unit)->map(fn ($group) => [
             'product' => $group->first()->product_name,
             'showcase' => $group->first()->showcase_name.($group->first()->is_cold ? ' (dingin)' : ''),
             'qty' => $group->sum('qty'),
-            'purchase_price' => $group->first()->purchase_price,
-            'amount' => $group->sum(fn ($i) => $i->purchase_price * $i->qty),
+            'purchase_price' => $group->first()->supplier_net_unit,
+            'amount' => $group->sum(fn ($i) => $i->supplier_net_unit * $i->qty),
         ])->sortBy('product')->values()->all();
 
         foreach ($payout->lines->whereNotIn('source', [PayoutLineSource::PurchasePrice]) as $line) {

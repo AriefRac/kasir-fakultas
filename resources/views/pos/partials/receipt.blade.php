@@ -15,7 +15,7 @@
         @foreach ($transaction->items as $item)
             <li>
                 <p class="font-bold">{{ $item->receiptLabel() }}</p>
-                <p class="flex justify-between gap-2 text-ink-2"><span>{{ $item->qty }} × {{ \App\Support\Money::number($item->selling_price) }}</span><span class="font-bold text-ink">{{ \App\Support\Money::number($item->subtotal) }}</span></p>
+                <p class="flex justify-between gap-2 text-ink-2"><span>{{ $item->qty }} × {{ \App\Support\Money::number($item->final_selling_price) }}</span><span class="font-bold text-ink">{{ \App\Support\Money::number($item->subtotal) }}</span></p>
             </li>
         @endforeach
     </ul>
