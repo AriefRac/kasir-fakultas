@@ -1,5 +1,7 @@
 # PLAN: Aplikasi Kasir Titip Jual (Inkubasi FST)
 
+> **Usang sejak PRD v2.0 (3 Desember 2026).** Dokumen ini disusun untuk PRD v1.9 (markup, refund, nomor referensi, saldo terbawa). Acuan teknis sekarang ada di `docs/design.md`, dan daftar tugas akan ada di `tasks.md`. Keputusan D# yang masih berlaku dirangkum di `docs/design.md` §1. Isi di bawah ini tidak diubah dan disimpan sebagai riwayat.
+
 | | |
 |---|---|
 | **Versi** | 1.0 (draf untuk review) |
