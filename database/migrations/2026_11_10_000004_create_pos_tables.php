@@ -42,6 +42,7 @@ return new class extends Migration
             $table->foreignId('payout_period_id')->nullable()->constrained()->nullOnDelete();
             $table->boolean('served_by_admin')->default(false);
             $table->boolean('self_supplied')->default(false);
+            $table->text('note')->nullable();
             $table->timestamps();
         });
 

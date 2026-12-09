@@ -258,3 +258,23 @@ it('flags transactions served by admin and self supplied goods', function () {
         ->and($adminSale->served_by_admin)->toBeTrue();
     expect(PosCheckout::query()->where('status', 'open')->count())->toBe(0);
 });
+
+it('stores an optional note for a recreated transaction and shows it on the detail page', function () {
+    $placement = placementWithStock(stock: 5);
+    $kasir = kasir();
+    $service = app(CheckoutService::class);
+    $note = 'Dibuat ulang: laptop mati sebelum struk tampil, pembeli bayar 10.15';
+
+    $tooLong = $service->open($kasir, [['placement_id' => $placement->id, 'qty' => 1]]);
+    $this->actingAs($kasir)->postJson(route('pos.confirm', $tooLong), ['mode' => 'exact', 'note' => str_repeat('a', 501)])->assertJsonValidationErrors('note');
+    $this->actingAs($kasir)->postJson(route('pos.confirm', $tooLong), ['mode' => 'exact', 'note' => '  '.$note.'  '])->assertOk();
+    $withNote = Transaction::query()->latest('id')->firstOrFail();
+
+    $plain = sell($kasir, [[$placement, 1]]);
+
+    expect($withNote->note)->toBe($note)->and($plain->note)->toBeNull();
+    foreach ([admin(), dosen(), $kasir] as $user) {
+        $this->actingAs($user)->get(route('transactions.show', $withNote))->assertOk()->assertSee($note);
+    }
+    expect(AuditLog::query()->where('action', 'payment.confirmed')->where('auditable_id', (string) $withNote->id)->value('after'))->toMatchArray(['note' => $note]);
+});

@@ -17,6 +17,7 @@ export default (config) => ({
     picker: null,
     checkout: null,
     payments: [],
+    note: '',
     errors: [],
     fieldErrors: {},
     busy: false,
@@ -232,6 +233,7 @@ export default (config) => ({
     startPayment(checkout) {
         this.checkout = checkout;
         this.payments = [{ amount: String(checkout.total) }];
+        this.note = '';
         this.errors = [];
         this.fieldErrors = {};
         this.$nextTick(() => document.getElementById('payment-amount-0')?.focus());
@@ -312,6 +314,7 @@ export default (config) => ({
         this.busy = true;
         const body = {
             mode,
+            note: this.note.trim() || null,
             payments: this.payments.map((p) => ({ amount: Number(digitsOnly(p.amount)) })),
         };
         if (mode === 'overpaid') {

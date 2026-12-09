@@ -119,12 +119,15 @@ class CheckoutService
      * harus lebih dari total, selisihnya dicatat di overpayments (D3). Total selalu dari pos_checkouts.
      * Tanpa nomor referensi (PRD v2.0 §2.3 no. 5): kecocokan dana dicek saat rekonsiliasi.
      *
+     * Catatan opsional untuk transaksi yang dibuat ulang (PRD 9.3 langkah 8).
+     *
      * @param  list<array<string, mixed>>  $payments  [{amount}]
      */
-    public function confirm(PosCheckout $checkout, User $user, PaymentMode $mode, ?int $receivedAmount = null, array $payments = []): Transaction
+    public function confirm(PosCheckout $checkout, User $user, PaymentMode $mode, ?int $receivedAmount = null, array $payments = [], ?string $note = null): Transaction
     {
         $this->assertOwnOpen($checkout, $user);
         $total = $checkout->total;
+        $note = trim((string) $note) === '' ? null : trim((string) $note);
 
         $clean = [];
         foreach ($payments as $index => $payment) {
@@ -156,7 +159,7 @@ class CheckoutService
 
         $paid = array_sum(array_column($clean, 'amount'));
 
-        return DB::transaction(function () use ($checkout, $user, $mode, $clean, $paid): Transaction {
+        return DB::transaction(function () use ($checkout, $user, $mode, $clean, $paid, $note): Transaction {
             $locked = PosCheckout::query()->lockForUpdate()->findOrFail($checkout->id);
             if ($locked->status !== CheckoutStatus::Open) {
                 throw new ConflictException('Transaksi ini sudah tidak berjalan.');
@@ -176,6 +179,7 @@ class CheckoutService
                 'paid_at' => $now,
                 'served_by_admin' => $user->isAdmin(),
                 'self_supplied' => $selfSupplied,
+                'note' => $note,
             ]);
 
             foreach ($locked->items as $item) {
@@ -233,6 +237,7 @@ class CheckoutService
                 'number' => $transaction->number,
                 'total' => $transaction->total,
                 'mode' => $mode->value,
+                'note' => $note,
                 'payments' => $clean,
                 'overpayment' => max(0, $paid - $locked->total),
             ], $user);

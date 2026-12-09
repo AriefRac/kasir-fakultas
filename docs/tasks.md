@@ -103,7 +103,7 @@ Task 8 tidak bergantung pada task lain selain 0, jadi bisa dikerjakan kapan saja
     - ubah `tests/Feature/ReconciliationTest.php` bagian kelebihan bayar: Admin menandai `returned` dengan bukti; Kasir 403.
   - kode: migrasi `000004` (`overpayments`: `amount` → `excess_amount`, tambah `received_amount`, UK `transaction_id`), `app/Models/Overpayment.php`, `app/Services/CheckoutService.php` (`confirm(checkout, user, mode, receivedAmount, payments)`), `PosController` (validasi), `OverpaymentController`, `resources/js/pos.js` (dua tombol + form nominal masuk, tanpa gaya baru), view `pos/index`, `overpayments/index`.
 
-- [ ] **7. Catatan transaksi yang dibuat ulang** (PRD 9.3 langkah 8, risiko laptop mati bagian 11; design §7.3 `transactions.note`, §12 no. 4)
+- [x] **7. Catatan transaksi yang dibuat ulang** (PRD 9.3 langkah 8, risiko laptop mati bagian 11; design §7.3 `transactions.note`, §12 no. 4)
   - tes: `tests/Feature/PosTest.php`: konfirmasi menerima `note` opsional (maks. 500 karakter) yang tersimpan di transaksi dan tampil di detail transaksi untuk Admin/Dosen.
   - kode: migrasi `000004` (`transactions.note`), `app/Models/Transaction.php`, `CheckoutService`, `PosController`, `resources/js/pos.js`, view `transactions/show`.
 

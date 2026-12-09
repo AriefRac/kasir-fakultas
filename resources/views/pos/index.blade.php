@@ -213,6 +213,11 @@
                             <x-icon name="check" class="size-[18px]" /> Nominal pas.
                         </div>
 
+                        <div>
+                            <label for="payment-note" class="form-label">Catatan (opsional)</label>
+                            <textarea id="payment-note" x-model="note" rows="2" maxlength="500" class="form-control" placeholder="Contoh: dibuat ulang karena laptop mati sebelum struk tampil"></textarea>
+                        </div>
+
                         <template x-if="errors.length">
                             <div class="rounded-control border border-danger-line bg-danger-tint px-4 py-3 text-[15px] text-danger" role="alert">
                                 <template x-for="e in errors"><p x-text="e"></p></template>

@@ -105,7 +105,8 @@ class PosController extends Controller
             'received_amount' => ['nullable', 'required_if:mode,overpaid', 'integer', 'min:1'],
             'payments' => ['nullable', 'array', 'max:5'],
             'payments.*.amount' => ['required', 'integer', 'min:1'],
-        ], [], ['mode' => 'jenis konfirmasi', 'received_amount' => 'nominal masuk', 'payments.*.amount' => 'nominal']);
+            'note' => ['nullable', 'string', 'max:500'],
+        ], [], ['mode' => 'jenis konfirmasi', 'received_amount' => 'nominal masuk', 'payments.*.amount' => 'nominal', 'note' => 'catatan']);
 
         $payments = array_map(fn (array $payment): array => ['amount' => (int) $payment['amount']], $data['payments'] ?? []);
         $transaction = $this->checkouts->confirm(
@@ -114,6 +115,7 @@ class PosController extends Controller
             PaymentMode::from($data['mode']),
             isset($data['received_amount']) ? (int) $data['received_amount'] : null,
             $payments,
+            $data['note'] ?? null,
         );
 
         return response()->json([

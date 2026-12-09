@@ -25,6 +25,7 @@ use LogicException;
  * @property ?int $payout_period_id
  * @property bool $served_by_admin
  * @property bool $self_supplied
+ * @property ?string $note catatan, mis. transaksi dibuat ulang setelah laptop mati (PRD 9.3 langkah 8)
  * @property-read User $cashier
  */
 class Transaction extends Model

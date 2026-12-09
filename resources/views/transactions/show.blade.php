@@ -12,6 +12,9 @@
 
     <div class="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
         <div class="flex flex-col gap-6">
+            @if ($transaction->note)
+                <x-alert tone="info" title="Catatan kasir">{{ $transaction->note }}</x-alert>
+            @endif
             <x-card title="Barang" flush>
                 <table class="w-full border-collapse text-left">
                     <thead>
