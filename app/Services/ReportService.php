@@ -114,7 +114,6 @@ class ReportService
             'qty' => $i->qty,
             'price' => $i->final_selling_price,
             'subtotal' => $i->subtotal,
-            'reference' => $i->transaction->referenceNumbers(),
             'status' => $i->transaction->status->label(),
         ])->values()->all();
 
@@ -124,7 +123,7 @@ class ReportService
             'columns' => [
                 'number' => ['No. transaksi', 'text'], 'paid_at' => ['Waktu', 'datetime'], 'cashier' => ['Kasir', 'text'],
                 'item' => ['Item', 'text'], 'showcase' => ['Showcase', 'text'], 'qty' => ['Qty', 'int'],
-                'price' => ['Harga jual', 'money'], 'subtotal' => ['Subtotal', 'money'], 'reference' => ['No. referensi', 'text'], 'status' => ['Status', 'text'],
+                'price' => ['Harga jual', 'money'], 'subtotal' => ['Subtotal', 'money'], 'status' => ['Status', 'text'],
             ],
             'rows' => $rows,
             'totals' => ['number' => 'Total', 'qty' => $items->sum('qty'), 'subtotal' => $items->sum('subtotal')],
@@ -349,7 +348,7 @@ class ReportService
 
             return [
                 'time' => $p->confirmed_at, 'number' => $t->number, 'cashier' => $t->cashier->name, 'amount' => $p->amount,
-                'reference' => $p->reference_number, 'status' => $p->recon_status->label(), 'mutation' => $p->mutation?->amount,
+                'reference' => null, 'status' => $p->recon_status->label(), 'mutation' => $p->mutation?->amount,
                 'difference' => $p->mutation ? $p->mutation->amount - $p->amount : ($p->recon_status === ReconStatus::NoMutation ? -$p->amount : null),
                 'flags' => implode(', ', $flags),
             ];
@@ -366,7 +365,7 @@ class ReportService
         return $this->report('LAP-08', [
             'columns' => [
                 'time' => ['Waktu', 'datetime'], 'number' => ['Transaksi', 'text'], 'cashier' => ['Kasir', 'text'], 'amount' => ['Nominal sistem', 'money'],
-                'reference' => ['No. ref', 'text'], 'status' => ['Status', 'text'], 'mutation' => ['Mutasi', 'money'], 'difference' => ['Selisih', 'money'], 'flags' => ['Tanda', 'text'],
+                'reference' => ['No. ref mutasi', 'text'], 'status' => ['Status', 'text'], 'mutation' => ['Mutasi', 'money'], 'difference' => ['Selisih', 'money'], 'flags' => ['Tanda', 'text'],
             ],
             'rows' => $rows,
             'totals' => ['time' => 'Total', 'amount' => $payments->sum('amount'), 'mutation' => collect($rows)->sum('mutation')],

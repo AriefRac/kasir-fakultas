@@ -19,7 +19,6 @@ return new class extends Migration
             $table->string('status', 20)->default('open');
             $table->unsignedTinyInteger('open_flag')->nullable()->virtualAs("case when status = 'open' then 1 else null end");
             $table->text('cancel_reason')->nullable();
-            $table->string('reference_number', 40)->nullable();
             $table->timestamp('locked_at');
             $table->timestamp('closed_at')->nullable();
             $table->timestamps();
@@ -74,10 +73,8 @@ return new class extends Migration
             $table->id();
             $table->foreignId('transaction_id')->constrained()->cascadeOnDelete();
             $table->unsignedBigInteger('amount');
-            $table->string('reference_number', 40)->index();
             $table->foreignId('confirmed_by')->constrained('users');
             $table->timestamp('confirmed_at')->index();
-            $table->foreignId('duplicate_approved_by')->nullable()->constrained('users')->nullOnDelete();
             $table->string('recon_status', 20)->default('unreconciled');
             $table->foreignId('reconciled_by')->nullable()->constrained('users')->nullOnDelete();
             $table->timestamp('reconciled_at')->nullable();

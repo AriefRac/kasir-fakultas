@@ -10,7 +10,6 @@ use App\Enums\RecordStatus;
 use App\Enums\StockMovementType;
 use App\Enums\TransactionStatus;
 use App\Exceptions\ConflictException;
-use App\Models\Payment;
 use App\Models\Placement;
 use App\Models\PosCheckout;
 use App\Models\Transaction;
@@ -112,47 +111,23 @@ class CheckoutService
     }
 
     /**
-     * Cari no. referensi yang sudah dipakai dalam N hari terakhir (PLAN D11).
-     *
-     * @param  list<string>  $references
-     * @return list<string>
-     */
-    public function duplicateReferences(array $references): array
-    {
-        $references = array_map('trim', $references);
-        $duplicates = array_keys(array_filter(array_count_values($references), fn (int $count): bool => $count > 1));
-
-        $days = $this->settings->int('reference_unique_days');
-        $used = Payment::query()
-            ->whereIn('reference_number', $references)
-            ->where('confirmed_at', '>=', now()->subDays($days))
-            ->pluck('reference_number')
-            ->all();
-
-        return array_values(array_unique(array_merge($duplicates, $used)));
-    }
-
-    /**
      * Kasir menekan "Pembayaran diterima" (FR-POS-05, FR-POS-08).
      *
-     * @param  list<array<string, mixed>>  $payments  [{amount, reference_number}]
+     * Tanpa nomor referensi (PRD v2.0 §2.3 no. 5): kecocokan dana dicek saat rekonsiliasi.
+     *
+     * @param  list<array<string, mixed>>  $payments  [{amount}]
      */
-    public function confirm(PosCheckout $checkout, User $user, array $payments, ?User $duplicateApprover = null): Transaction
+    public function confirm(PosCheckout $checkout, User $user, array $payments): Transaction
     {
         $this->assertOwnOpen($checkout, $user);
 
-        $digits = $this->settings->int('reference_digits');
         $clean = [];
         foreach ($payments as $index => $payment) {
-            $reference = trim((string) ($payment['reference_number'] ?? ''));
             $amount = (int) ($payment['amount'] ?? 0);
             if ($amount < 1) {
                 throw ValidationException::withMessages(["payments.$index.amount" => 'Nominal pembayaran harus lebih dari Rp0.']);
             }
-            if (preg_match('/^\d{'.$digits.'}$/', $reference) !== 1) {
-                throw ValidationException::withMessages(["payments.$index.reference_number" => "No. referensi harus {$digits} digit angka."]);
-            }
-            $clean[] = ['amount' => $amount, 'reference_number' => $reference];
+            $clean[] = ['amount' => $amount];
         }
         if ($clean === []) {
             throw ValidationException::withMessages(['payments' => 'Isi minimal satu pembayaran.']);
@@ -165,16 +140,7 @@ class CheckoutService
             ]);
         }
 
-        $duplicates = $this->duplicateReferences(array_column($clean, 'reference_number'));
-        if ($duplicates !== [] && $duplicateApprover === null) {
-            throw ValidationException::withMessages([
-                'duplicate_reference' => 'No. referensi '.implode(', ', $duplicates).' sudah pernah dipakai. Minta Admin mengizinkan jika memang benar.',
-            ]);
-        }
-
-        $approver = $duplicates === [] ? null : $duplicateApprover;
-
-        return DB::transaction(function () use ($checkout, $user, $clean, $paid, $duplicates, $approver): Transaction {
+        return DB::transaction(function () use ($checkout, $user, $clean, $paid): Transaction {
             $locked = PosCheckout::query()->lockForUpdate()->findOrFail($checkout->id);
             if ($locked->status !== CheckoutStatus::Open) {
                 throw new ConflictException('Transaksi ini sudah tidak berjalan.');
@@ -226,13 +192,10 @@ class CheckoutService
             }
 
             foreach ($clean as $payment) {
-                $isDuplicate = in_array($payment['reference_number'], $duplicates, true);
                 $transaction->payments()->create([
                     'amount' => $payment['amount'],
-                    'reference_number' => $payment['reference_number'],
                     'confirmed_by' => $user->id,
                     'confirmed_at' => $now,
-                    'duplicate_approved_by' => $isDuplicate ? $approver->id : null,
                     'recon_status' => ReconStatus::Unreconciled,
                 ]);
             }
@@ -246,7 +209,6 @@ class CheckoutService
 
             $locked->fill([
                 'status' => CheckoutStatus::Confirmed,
-                'reference_number' => $clean[0]['reference_number'],
                 'closed_at' => $now,
             ])->save();
 
@@ -257,14 +219,6 @@ class CheckoutService
                 'overpayment' => max(0, $paid - $locked->total),
             ], $user);
 
-            if ($approver !== null) {
-                $this->audit->log('payment.duplicate_approved', $transaction, null, [
-                    'number' => $transaction->number,
-                    'references' => $duplicates,
-                    'cashier' => $user->username,
-                ], $approver);
-            }
-
             return $transaction;
         });
     }
@@ -272,18 +226,17 @@ class CheckoutService
     /**
      * Batalkan setelah Bayar: alasan wajib, dicatat lengkap di audit log (FR-POS-06).
      */
-    public function cancel(PosCheckout $checkout, User $user, string $reason, ?string $reference = null): void
+    public function cancel(PosCheckout $checkout, User $user, string $reason): void
     {
         $this->assertOwnOpen($checkout, $user);
         if (trim($reason) === '') {
             throw ValidationException::withMessages(['reason' => 'Alasan pembatalan wajib diisi.']);
         }
 
-        DB::transaction(function () use ($checkout, $user, $reason, $reference): void {
+        DB::transaction(function () use ($checkout, $user, $reason): void {
             $checkout->fill([
                 'status' => CheckoutStatus::Cancelled,
                 'cancel_reason' => $reason,
-                'reference_number' => $reference ?: null,
                 'closed_at' => now(),
             ])->save();
 
@@ -292,7 +245,6 @@ class CheckoutService
                 'cashier_name' => $user->name,
                 'items' => $checkout->publicItems(),
                 'total' => $checkout->total,
-                'reference_number' => $reference ?: null,
                 'reason' => $reason,
                 'locked_at' => $checkout->locked_at?->format('Y-m-d H:i:s'),
             ], $user);

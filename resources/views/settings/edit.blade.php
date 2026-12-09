@@ -59,8 +59,6 @@
                         <div class="grid gap-5 sm:grid-cols-2">
                             <x-input name="merchant_nmid" label="NMID" :value="$s['merchant_nmid']" />
                             <x-input name="merchant_name" label="Nama merchant" :value="$s['merchant_name']" />
-                            <x-input name="reference_digits" type="number" min="4" max="20" label="Jumlah digit no. referensi" :value="$s['reference_digits']" hint="Default 6 digit terakhir ID pembayaran." />
-                            <x-input name="reference_unique_days" type="number" min="1" label="No. referensi unik selama (hari)" :value="$s['reference_unique_days']" hint="Nomor yang sama dalam rentang ini ditolak, kecuali diizinkan Admin." />
                         </div>
                     </x-card>
 

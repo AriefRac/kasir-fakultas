@@ -24,8 +24,6 @@ class Settings
         'default_cold_fee' => 500,
         'merchant_nmid' => '',
         'merchant_name' => '',
-        'reference_digits' => 6,
-        'reference_unique_days' => 90,
         'payout_cutoff_day' => 5,
         'payout_cutoff_time' => '00:00',
         'report_unit_name' => 'Inkubasi FST',

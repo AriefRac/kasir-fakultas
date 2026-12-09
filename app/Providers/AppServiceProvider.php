@@ -70,7 +70,6 @@ class AppServiceProvider extends ServiceProvider
 
         // POS & transaksi
         Gate::define('use-pos', fn (User $u): bool => $u->isAdmin() || $u->isKasir());
-        Gate::define('approve-duplicate-reference', fn (User $u): bool => $u->isAdmin());
         Gate::define('view-transaction', fn (User $u, Transaction $t): bool => $u->isAdmin() || $u->isDosen() || ($u->isKasir() && $t->cashier_id === $u->id));
         Gate::define('view-cashier-recap', fn (User $u): bool => $u->isAdmin() || $u->isDosen());
 

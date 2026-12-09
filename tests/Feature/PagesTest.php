@@ -27,7 +27,7 @@ it('opens every admin page', function () {
     $p = $this->placement;
     $routes = [
         route('dashboard'), route('pos.index'), route('pos.receipt', $this->transaction), route('transactions.index'),
-        route('transactions.index', ['q' => $this->transaction->payments->first()->reference_number]),
+        route('transactions.index', ['q' => $this->transaction->number]),
         route('transactions.show', $this->transaction), route('cashier-recap'), route('stock.index'), route('stock.movements'),
         route('stock.receipts.create', ['supplier' => $p->product->supplier_id]), route('stock.receipts.show', StockReceipt::query()->first()),
         route('stock.transfers.create'), route('stock.outgoing.create'), route('stock.opnames.index'),

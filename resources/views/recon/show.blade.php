@@ -42,7 +42,6 @@
                         <tr>
                             <th scope="col" class="th">Waktu</th>
                             <th scope="col" class="th">Transaksi</th>
-                            <th scope="col" class="th">No. ref</th>
                             <th scope="col" class="th text-right">Nominal</th>
                             <th scope="col" class="th">Status</th>
                             <th scope="col" class="th"><span class="sr-only">Aksi</span></th>
@@ -62,7 +61,6 @@
                                         @if ($trx->status === \App\Enums\TransactionStatus::Unfunded)<x-status :value="$trx->status" />@endif
                                     </div>
                                 </td>
-                                <td class="td font-semibold tracking-wide">{{ $payment->reference_number }}</td>
                                 <td class="td td-num">{{ rupiah($payment->amount) }}@if ($payment->mutation && $payment->mutation->amount !== $payment->amount)<div class="text-caption font-normal text-danger">masuk {{ rupiah($payment->mutation->amount) }}</div>@endif</td>
                                 <td class="td"><x-status :value="$payment->recon_status" />@if ($payment->recon_note)<div class="mt-1 text-caption text-ink-3">{{ $payment->recon_note }}</div>@endif</td>
                                 <td class="td">
@@ -86,7 +84,7 @@
                                 </td>
                             </tr>
                         @empty
-                            <tr><td colspan="6"><x-empty icon="qr-code" title="Tidak ada pembayaran di tanggal ini">Isi total merchant Rp0 lalu tutup hari.</x-empty></td></tr>
+                            <tr><td colspan="5"><x-empty icon="qr-code" title="Tidak ada pembayaran di tanggal ini">Isi total merchant Rp0 lalu tutup hari.</x-empty></td></tr>
                         @endforelse
                     </tbody>
                 </table>
@@ -131,7 +129,7 @@
                 @forelse ($cancellations as $log)
                     <div class="border-b border-line py-2 text-[15px] last:border-0">
                         <p><b>{{ rupiah($log->after['total'] ?? 0) }}</b> · {{ wib_time($log->created_at) }} · {{ $log->user?->name }}</p>
-                        <p class="text-caption text-ink-3">#{{ $log->id }} · {{ $log->after['reason'] ?? '' }}{{ ! empty($log->after['reference_number']) ? ' · ref '.$log->after['reference_number'] : '' }}</p>
+                        <p class="text-caption text-ink-3">#{{ $log->id }} · {{ $log->after['reason'] ?? '' }}</p>
                     </div>
                 @empty
                     <p class="text-[15px] text-ink-3">Tidak ada pembatalan setelah Bayar.</p>

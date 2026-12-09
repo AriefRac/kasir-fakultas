@@ -186,21 +186,15 @@
                     </details>
 
                     <div class="mt-5 space-y-3">
-                        <p class="text-[15px] text-ink-2">Periksa pembayaran di aplikasi merchant atau bukti bayar di HP pembeli, lalu isi nomor referensinya.</p>
+                        <p class="text-[15px] text-ink-2">Periksa nominal yang masuk di aplikasi merchant atau bukti bayar di HP pembeli. Nomor referensi tidak perlu diisi.</p>
                         <template x-for="(payment, index) in payments" :key="index">
-                            <div class="grid grid-cols-[1fr_1fr_auto] items-end gap-3">
+                            <div class="grid grid-cols-[1fr_auto] items-end gap-3">
                                 <div>
                                     <label :for="'payment-amount-' + index" class="form-label" x-text="index === 0 ? 'Nominal masuk' : 'Pembayaran ke-' + (index + 1)"></label>
                                     <div class="relative">
                                         <span class="pointer-events-none absolute inset-y-0 left-3.5 flex items-center font-bold text-ink-2">Rp</span>
-                                        <input :id="'payment-amount-' + index" type="text" inputmode="numeric" class="form-control pl-11 font-bold" :value="formatAmount(payment)" @input="setAmount(payment, $event)" :aria-invalid="invalidField === 'payment-amount-' + index">
+                                        <input :id="'payment-amount-' + index" type="text" inputmode="numeric" class="form-control pl-11 font-bold" :value="formatAmount(payment)" @input="setAmount(payment, $event)" @keydown.enter.prevent="confirm()" :aria-invalid="invalidField === 'payment-amount-' + index">
                                     </div>
-                                </div>
-                                <div>
-                                    <label :for="'payment-reference-' + index" class="form-label">No. referensi</label>
-                                    <input :id="'payment-reference-' + index" type="text" inputmode="numeric" class="form-control font-bold tracking-[0.15em]" :maxlength="referenceDigits"
-                                           :placeholder="referenceDigits + ' digit'" :value="payment.reference_number" @input="setReference(payment, $event)" @keydown.enter.prevent="confirm()"
-                                           :aria-invalid="invalidField === 'payment-reference-' + index">
                                 </div>
                                 <div>
                                     <button type="button" x-show="index > 0" @click="removePayment(index)" class="flex size-12 items-center justify-center rounded-control bg-danger-soft text-danger" aria-label="Hapus pembayaran"><x-icon name="trash-2" class="size-[18px]" /></button>
@@ -217,15 +211,6 @@
                         </div>
                         <div x-show="remaining === 0" class="flex items-center gap-2 text-[15px] font-bold text-success" role="status">
                             <x-icon name="check" class="size-[18px]" /> Nominal pas.
-                        </div>
-
-                        <div x-show="duplicateNeeded" class="rounded-control border border-warning-line bg-warning-soft p-4">
-                            <p class="font-bold text-warning">No. referensi sudah pernah dipakai</p>
-                            <p class="mt-1 text-[15px] text-ink-2">Jika memang benar (kebetulan sama), minta Admin mengetik kredensialnya untuk mengizinkan. Tercatat di audit log.</p>
-                            <div class="mt-3 grid gap-3 sm:grid-cols-2">
-                                <div><x-label for="admin-login">Username Admin</x-label><input id="admin-login" type="text" x-model="adminLogin" @input="clearInvalid('admin-login')" :aria-invalid="invalidField === 'admin-login'" class="form-control" autocomplete="off"></div>
-                                <div><x-label for="admin-password">Password Admin</x-label><input id="admin-password" type="password" x-model="adminPassword" @input="clearInvalid('admin-password')" :aria-invalid="invalidField === 'admin-password'" class="form-control" autocomplete="off"></div>
-                            </div>
                         </div>
 
                         <template x-if="errors.length">

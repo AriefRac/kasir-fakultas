@@ -16,7 +16,6 @@
                 <th scope="col" class="th">Kasir</th>
                 <th scope="col" class="th text-right">Total</th>
                 <th scope="col" class="th">Isi keranjang</th>
-                <th scope="col" class="th">No. ref</th>
                 <th scope="col" class="th">Alasan</th>
             </tr>
         </thead>
@@ -28,11 +27,10 @@
                     <td class="td">{{ $log->user?->name ?? ($log->after['cashier_name'] ?? '-') }}</td>
                     <td class="td td-num">{{ rupiah($log->after['total'] ?? 0) }}</td>
                     <td class="td text-[14px] text-ink-2">{{ collect($log->after['items'] ?? [])->map(fn ($i) => ($i['product_name'] ?? '').' · '.($i['showcase_name'] ?? '').' ×'.($i['qty'] ?? 0))->implode(', ') }}</td>
-                    <td class="td">{{ $log->after['reference_number'] ?? '-' }}</td>
                     <td class="td text-[14px]">{{ $log->after['reason'] ?? '-' }}</td>
                 </tr>
             @empty
-                <tr><td colspan="7"><x-empty icon="circle-x" title="Tidak ada pembatalan setelah Bayar" /></td></tr>
+                <tr><td colspan="6"><x-empty icon="circle-x" title="Tidak ada pembatalan setelah Bayar" /></td></tr>
             @endforelse
         </tbody>
     </x-table>

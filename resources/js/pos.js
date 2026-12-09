@@ -8,7 +8,6 @@ const digitsOnly = (value) => String(value ?? '').replace(/[^0-9]/g, '');
 export default (config) => ({
     products: config.products,
     showcases: config.showcases,
-    referenceDigits: config.referenceDigits,
     allowNegative: config.allowNegative,
     routes: config.routes,
 
@@ -23,9 +22,6 @@ export default (config) => ({
     busy: false,
     cancelOpen: false,
     cancelReason: '',
-    duplicateNeeded: false,
-    adminLogin: '',
-    adminPassword: '',
     notice: config.notice || '',
     invalidField: null,
     cancelError: '',
@@ -235,11 +231,10 @@ export default (config) => ({
 
     startPayment(checkout) {
         this.checkout = checkout;
-        this.payments = [{ amount: String(checkout.total), reference_number: '' }];
+        this.payments = [{ amount: String(checkout.total) }];
         this.errors = [];
         this.fieldErrors = {};
-        this.duplicateNeeded = false;
-        this.$nextTick(() => document.getElementById('payment-reference-0')?.focus());
+        this.$nextTick(() => document.getElementById('payment-amount-0')?.focus());
     },
 
     formatAmount(payment) {
@@ -253,14 +248,6 @@ export default (config) => ({
         this.clearInvalid(event.target.id);
     },
 
-    setReference(payment, event) {
-        payment.reference_number = digitsOnly(event.target.value).slice(0, this.referenceDigits);
-        event.target.value = payment.reference_number;
-        if (payment.reference_number.length === this.referenceDigits) {
-            this.clearInvalid(event.target.id);
-        }
-    },
-
     get paidSum() {
         return this.payments.reduce((sum, p) => sum + Number(digitsOnly(p.amount) || 0), 0);
     },
@@ -270,8 +257,8 @@ export default (config) => ({
     },
 
     addPayment() {
-        this.payments.push({ amount: String(Math.max(this.remaining, 0)), reference_number: '' });
-        this.$nextTick(() => document.getElementById('payment-reference-' + (this.payments.length - 1))?.focus());
+        this.payments.push({ amount: String(Math.max(this.remaining, 0)) });
+        this.$nextTick(() => document.getElementById('payment-amount-' + (this.payments.length - 1))?.focus());
     },
 
     removePayment(index) {
@@ -281,8 +268,7 @@ export default (config) => ({
     get canConfirm() {
         return this.checkout
             && this.remaining <= 0
-            && this.payments.every((p) => digitsOnly(p.reference_number).length === this.referenceDigits && Number(digitsOnly(p.amount)) > 0)
-            && (!this.duplicateNeeded || (this.adminLogin && this.adminPassword));
+            && this.payments.every((p) => Number(digitsOnly(p.amount)) > 0);
     },
 
     /**
@@ -296,18 +282,9 @@ export default (config) => ({
             if (Number(digitsOnly(p.amount)) <= 0) {
                 return { id: 'payment-amount-' + i, message: 'Isi nominal pembayaran yang masuk.' };
             }
-            if (digitsOnly(p.reference_number).length !== this.referenceDigits) {
-                return { id: 'payment-reference-' + i, message: `Isi no. referensi ${this.referenceDigits} digit.` };
-            }
         }
         if (this.remaining > 0) {
             return { id: 'add-payment', message: 'Pembayaran kurang ' + rupiah(this.remaining) + '. Tambahkan pembayaran kedua untuk sisanya.' };
-        }
-        if (this.duplicateNeeded && !this.adminLogin) {
-            return { id: 'admin-login', message: 'Minta Admin mengisi username untuk mengizinkan no. referensi ganda.' };
-        }
-        if (this.duplicateNeeded && !this.adminPassword) {
-            return { id: 'admin-password', message: 'Minta Admin mengisi password untuk mengizinkan no. referensi ganda.' };
         }
 
         return null;
@@ -325,19 +302,12 @@ export default (config) => ({
         this.invalidField = null;
         this.busy = true;
         const body = {
-            payments: this.payments.map((p) => ({ amount: Number(digitsOnly(p.amount)), reference_number: p.reference_number })),
+            payments: this.payments.map((p) => ({ amount: Number(digitsOnly(p.amount)) })),
         };
-        if (this.duplicateNeeded) {
-            body.admin_login = this.adminLogin;
-            body.admin_password = this.adminPassword;
-        }
         const result = await this.request(this.routes.confirm.replace('__ID__', this.checkout.id), body);
         this.busy = false;
         if (!result.ok) {
             this.showErrors(result);
-            if (this.fieldErrors.duplicate_reference) {
-                this.duplicateNeeded = true;
-            }
             return;
         }
         this.checkout = null;
@@ -363,10 +333,8 @@ export default (config) => ({
         }
         this.cancelError = '';
         this.busy = true;
-        const reference = this.payments.map((p) => p.reference_number).filter(Boolean).join(', ');
         const result = await this.request(this.routes.cancel.replace('__ID__', this.checkout.id), {
             reason: this.cancelReason,
-            reference_number: reference,
         });
         this.busy = false;
         if (!result.ok) {

@@ -8,8 +8,7 @@ use App\Services\Settings;
 it('has the documented defaults', function () {
     $settings = app(Settings::class);
 
-    expect($settings->int('reference_digits'))->toBe(6)
-        ->and($settings->int('reference_unique_days'))->toBe(90)
+    expect($settings->all())->not->toHaveKeys(['reference_digits', 'reference_unique_days'])
         ->and($settings->int('payout_cutoff_day'))->toBe(5)
         ->and($settings->get('payout_cutoff_time'))->toBe('00:00')
         ->and($settings->commissionBp())->toBe(1500);
@@ -17,7 +16,7 @@ it('has the documented defaults', function () {
 
 it('saves ordinary settings immediately with an audit log', function () {
     $this->actingAs(admin())->put(route('settings.update'), [
-        'default_cold_fee' => 700, 'reference_digits' => 6, 'reference_unique_days' => 90, 'payout_cutoff_day' => 5,
+        'default_cold_fee' => 700, 'payout_cutoff_day' => 5,
         'payout_cutoff_time' => '00:00', 'report_unit_name' => 'Inkubasi FST', 'csv_separator' => ',', 'mdr_percent' => 0,
     ])->assertRedirect();
 
@@ -25,7 +24,7 @@ it('saves ordinary settings immediately with an audit log', function () {
     $changedKeys = AuditLog::query()->where('action', 'setting.updated')->get()->pluck('after.key')->all();
     expect(app(Settings::class)->int('default_cold_fee'))->toBe(700)
         ->and($changedKeys)->toContain('default_cold_fee', 'csv_separator')
-        ->and($changedKeys)->not->toContain('reference_digits');
+        ->and($changedKeys)->not->toContain('payout_cutoff_day');
 });
 
 it('applies a commission change only after dosen approval', function () {

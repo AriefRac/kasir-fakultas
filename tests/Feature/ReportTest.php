@@ -10,7 +10,7 @@ afterEach(fn () => Carbon::setTestNow());
 it('exports CSV with BOM, the configured separator, plain numbers and ISO dates', function () {
     Carbon::setTestNow('2026-10-23 14:05:00');
     $placement = placementWithStock(4000, kulkas(), 5);
-    sell(kasir(), [[$placement, 2]], [['amount' => 9000, 'reference_number' => '901234']]);
+    sell(kasir(), [[$placement, 2]], [['amount' => 9000]]);
 
     $response = $this->actingAs(admin())->get(route('reports.download', ['LAP-01', 'from' => '2026-10-23', 'to' => '2026-10-23', 'format' => 'csv']));
     $response->assertOk();
@@ -19,7 +19,8 @@ it('exports CSV with BOM, the configured separator, plain numbers and ISO dates'
     expect(str_starts_with($csv, "\xEF\xBB\xBF"))->toBeTrue()
         ->and($csv)->toContain('No. transaksi;Waktu;Kasir')
         ->and($csv)->toContain(';2026-10-23 14:05:00;')
-        ->and($csv)->toContain(';4500;9000;901234;')
+        ->and($csv)->toContain(';4500;9000;Lunas')
+        ->not->toContain('No. referensi')
         ->and($csv)->not->toContain('Rp');
     expect($response->headers->get('content-disposition'))->toContain('LAP-01_penjualan_semua-20261023-20261023_20261023.csv');
 

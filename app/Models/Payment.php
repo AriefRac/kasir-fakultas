@@ -12,7 +12,6 @@ use Illuminate\Support\Carbon;
  * @property int $id
  * @property int $transaction_id
  * @property int $amount
- * @property string $reference_number
  * @property ReconStatus $recon_status
  * @property Carbon $confirmed_at
  * @property-read Transaction $transaction
@@ -46,14 +45,6 @@ class Payment extends Model
     public function confirmer(): BelongsTo
     {
         return $this->belongsTo(User::class, 'confirmed_by');
-    }
-
-    /**
-     * @return BelongsTo<User, $this>
-     */
-    public function duplicateApprover(): BelongsTo
-    {
-        return $this->belongsTo(User::class, 'duplicate_approved_by');
     }
 
     /**

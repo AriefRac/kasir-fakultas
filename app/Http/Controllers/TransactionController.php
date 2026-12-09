@@ -22,9 +22,7 @@ class TransactionController extends Controller
             ->visibleTo($user)
             ->when($request->filled('date'), fn ($q) => $q->whereDate('paid_at', $request->input('date')))
             ->when(! $user->isKasir() && $request->filled('cashier'), fn ($q) => $q->where('cashier_id', $request->integer('cashier')))
-            ->when($search !== '', fn ($q) => $q->where(fn ($w) => $w
-                ->where('number', 'like', '%'.$search.'%')
-                ->orWhereHas('payments', fn ($p) => $p->where('reference_number', 'like', '%'.$search.'%'))));
+            ->when($search !== '', fn ($q) => $q->where('number', 'like', '%'.$search.'%'));
 
         $counts = (clone $base)->selectRaw('status, count(*) as c')->groupBy('status')->pluck('c', 'status');
 

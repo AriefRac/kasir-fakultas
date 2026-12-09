@@ -88,7 +88,7 @@ Task 8 tidak bergantung pada task lain selain 0, jadi bisa dikerjakan kapan saja
 
 ## Fase 3 — POS tanpa nomor referensi & kelebihan bayar
 
-- [ ] **5. Hapus input nomor referensi** (FR-POS-05, 06, 07; FR-SET-04; PRD 2.3 no. 5; design §7.3 `pos_checkouts`, `payments`, §9.1, D11 gugur)
+- [x] **5. Hapus input nomor referensi** (FR-POS-05, 06, 07; FR-SET-04; PRD 2.3 no. 5; design §7.3 `pos_checkouts`, `payments`, §9.1, D11 gugur)
   - tes: ubah `tests/Feature/PosTest.php`: konfirmasi berhasil tanpa `reference_number`; field `reference_number` yang dikirim diabaikan; tidak ada lagi penolakan nomor ganda; log pembatalan tidak memuat nomor referensi. Ubah `SettingsTest.php` (pengaturan `reference_digits`, `reference_unique_days` hilang), `ReportTest.php` (LAP-01 tanpa kolom referensi), `PagesTest.php`.
   - kode: migrasi `000004` (`pos_checkouts.reference_number`, `payments.reference_number`, `payments.duplicate_approved_by`), `app/Services/CheckoutService.php` (hapus `duplicateReferences`), `app/Services/Settings.php`, `AppServiceProvider` (gate `approve-duplicate-reference`), `PosController`, `TransactionController`, `SettingController`, `app/Models/Payment.php`, `Transaction.php`, `resources/js/pos.js`, view `pos/index`, `pos/partials/receipt`, `audit/cancellations`, `transactions/show`, `settings/edit`, `tests/Pest.php` (helper), `config/audit.php`.
 

@@ -64,24 +64,17 @@ function placementWithStock(int $baseSellingPrice = 5000, ?Showcase $showcase = 
     return $placement->refresh();
 }
 
-function nextReference(): string
-{
-    static $counter = 100000;
-
-    return (string) ++$counter;
-}
-
 /**
  * Jual lewat alur POS lengkap: Bayar lalu Pembayaran diterima.
  *
  * @param  list<array{0: Placement, 1: int}>  $lines
- * @param  list<array{amount:int, reference_number:string}>|null  $payments
+ * @param  list<array{amount:int}>|null  $payments
  */
 function sell(User $cashier, array $lines, ?array $payments = null): Transaction
 {
     $service = app(CheckoutService::class);
     $checkout = $service->open($cashier, array_map(fn ($l) => ['placement_id' => $l[0]->id, 'qty' => $l[1]], $lines));
-    $payments ??= [['amount' => $checkout->total, 'reference_number' => nextReference()]];
+    $payments ??= [['amount' => $checkout->total]];
 
     return $service->confirm($checkout, $cashier, $payments);
 }

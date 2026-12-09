@@ -51,8 +51,8 @@
                     @foreach ($transaction->payments as $payment)
                         <li class="flex items-start justify-between gap-3">
                             <div>
-                                <p class="font-bold">{{ rupiah($payment->amount) }} <span class="font-semibold tracking-wide text-ink-2">· ref {{ $payment->reference_number }}</span></p>
-                                <p class="text-caption text-ink-3">{{ wib_time($payment->confirmed_at) }}@if ($payment->duplicate_approved_by) · no. ganda diizinkan Admin @endif</p>
+                                <p class="font-bold">{{ rupiah($payment->amount) }}</p>
+                                <p class="text-caption text-ink-3">{{ wib_time($payment->confirmed_at) }}</p>
                             </div>
                             @unless (auth()->user()->isKasir())<x-status :value="$payment->recon_status" />@endunless
                         </li>

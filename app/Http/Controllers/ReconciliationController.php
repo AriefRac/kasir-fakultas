@@ -112,7 +112,7 @@ class ReconciliationController extends Controller
             default => abort(422),
         };
 
-        return back()->with('status', 'Status pembayaran ref '.$payment->reference_number.' diperbarui.');
+        return back()->with('status', 'Status pembayaran '.$payment->transaction->number.' diperbarui.');
     }
 
     public function matchAll(Request $request, string $date): RedirectResponse

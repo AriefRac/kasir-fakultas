@@ -22,7 +22,7 @@
     <div class="my-3 border-t border-dashed border-line-input"></div>
     <div class="flex items-end justify-between"><span class="font-bold">Total QRIS</span><span class="text-[18px] font-extrabold">{{ rupiah($transaction->total) }}</span></div>
     @foreach ($transaction->payments as $payment)
-        <div class="mt-1 flex justify-between gap-2 text-ink-2"><span>Ref. {{ $payment->reference_number }}</span><span>{{ rupiah($payment->amount) }}</span></div>
+        <div class="mt-1 flex justify-between gap-2 text-ink-2"><span>Pembayaran QRIS {{ $loop->iteration }}</span><span>{{ rupiah($payment->amount) }}</span></div>
     @endforeach
     <div class="my-3 border-t border-dashed border-line-input"></div>
     <p class="text-center text-ink-3">Terima kasih. Dana usaha Fakultas Sains dan Teknologi.</p>

@@ -42,7 +42,6 @@ return [
         'opname.approved' => 'Opname disetujui',
         'opname.rejected' => 'Opname ditolak',
         'payment.confirmed' => 'Pembayaran dikonfirmasi',
-        'payment.duplicate_approved' => 'No. referensi ganda diizinkan Admin',
         'pos.cancelled' => 'Transaksi dibatalkan setelah Bayar',
         'overpayment.returned' => 'Kelebihan bayar dikembalikan',
         'recon.merchant_total' => 'Total merchant diisi',

@@ -68,7 +68,6 @@ class ReconciliationService
                 'date' => $payment->confirmed_at->toDateString(),
                 'occurred_at' => $payment->confirmed_at,
                 'amount' => $mutationAmount ?? $payment->amount,
-                'reference_number' => $payment->reference_number,
                 'payment_id' => $payment->id,
                 'status' => MutationStatus::Matched,
                 'note' => $note,
@@ -81,7 +80,7 @@ class ReconciliationService
                 'recon_note' => $note,
             ])->save();
             $this->audit->log('recon.payment_matched', $payment, null, [
-                'reference' => $payment->reference_number,
+                'transaction' => $payment->transaction->number,
                 'amount' => $mutationAmount ?? $payment->amount,
                 'note' => $note,
             ], $admin);
@@ -100,7 +99,7 @@ class ReconciliationService
                 'reconciled_at' => now(),
                 'recon_note' => $note,
             ])->save();
-            $this->audit->log('recon.payment_no_mutation', $payment, null, ['reference' => $payment->reference_number, 'note' => $note], $admin);
+            $this->audit->log('recon.payment_no_mutation', $payment, null, ['transaction' => $payment->transaction->number, 'note' => $note], $admin);
         });
     }
 
@@ -114,7 +113,7 @@ class ReconciliationService
         DB::transaction(function () use ($payment, $admin): void {
             $payment->mutation()->delete();
             $payment->fill(['recon_status' => ReconStatus::Unreconciled, 'reconciled_by' => null, 'reconciled_at' => null])->save();
-            $this->audit->log('recon.payment_reset', $payment, null, ['reference' => $payment->reference_number], $admin);
+            $this->audit->log('recon.payment_reset', $payment, null, ['transaction' => $payment->transaction->number], $admin);
         });
     }
 

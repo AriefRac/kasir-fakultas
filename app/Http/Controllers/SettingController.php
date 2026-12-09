@@ -36,8 +36,6 @@ class SettingController extends Controller
             'default_cold_fee' => ['required', 'integer', 'min:0', 'max:1000000'],
             'merchant_nmid' => ['nullable', 'string', 'max:50'],
             'merchant_name' => ['nullable', 'string', 'max:255'],
-            'reference_digits' => ['required', 'integer', 'min:4', 'max:20'],
-            'reference_unique_days' => ['required', 'integer', 'min:1', 'max:3650'],
             'payout_cutoff_day' => ['required', 'integer', 'between:0,6'],
             'payout_cutoff_time' => ['required', 'date_format:H:i'],
             'report_unit_name' => ['required', 'string', 'max:255'],
@@ -47,16 +45,13 @@ class SettingController extends Controller
             'mdr_percent' => ['required', 'numeric', 'min:0', 'max:10'],
             'logo' => ['nullable', 'image', 'max:1024'],
         ], [], [
-            'default_cold_fee' => 'biaya showcase default', 'reference_digits' => 'jumlah digit no. referensi',
-            'reference_unique_days' => 'masa unik no. referensi', 'report_unit_name' => 'nama unit', 'mdr_percent' => 'MDR',
+            'default_cold_fee' => 'biaya showcase default', 'report_unit_name' => 'nama unit', 'mdr_percent' => 'MDR',
         ]);
 
         $values = [
             'default_cold_fee' => (int) $data['default_cold_fee'],
             'merchant_nmid' => (string) ($data['merchant_nmid'] ?? ''),
             'merchant_name' => (string) ($data['merchant_name'] ?? ''),
-            'reference_digits' => (int) $data['reference_digits'],
-            'reference_unique_days' => (int) $data['reference_unique_days'],
             'payout_cutoff_day' => (int) $data['payout_cutoff_day'],
             'payout_cutoff_time' => $data['payout_cutoff_time'],
             'report_unit_name' => $data['report_unit_name'],

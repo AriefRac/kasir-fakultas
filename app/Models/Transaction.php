@@ -113,11 +113,6 @@ class Transaction extends Model
         return $this->belongsTo(PosCheckout::class, 'pos_checkout_id');
     }
 
-    public function referenceNumbers(): string
-    {
-        return $this->payments->pluck('reference_number')->implode(', ');
-    }
-
     /**
      * Status rekonsiliasi gabungan dari semua pembayaran.
      */

@@ -8,15 +8,12 @@ use App\Models\PosCheckout;
 use App\Models\Product;
 use App\Models\Showcase;
 use App\Models\Transaction;
-use App\Models\User;
 use App\Services\CheckoutService;
 use App\Services\PriceCalculator;
 use App\Services\Settings;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Facades\Hash;
-use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 /**
@@ -67,7 +64,6 @@ class PosController extends Controller
                 'showcases' => Showcase::query()->active()->whereHas('placements', fn ($q) => $q->where('status', PlacementStatus::Active))->orderBy('id')->get()
                     ->map(fn (Showcase $s) => ['id' => $s->id, 'name' => $s->name, 'is_cold' => $s->isCold(), 'icon' => $s->icon()]),
                 'openCheckout' => $open ? $this->checkoutPayload($open) : null,
-                'referenceDigits' => $this->settings->int('reference_digits'),
                 'allowNegative' => $this->settings->bool('allow_negative_stock'),
                 'routes' => [
                     'open' => route('pos.open'),
@@ -105,17 +101,10 @@ class PosController extends Controller
         $data = $request->validate([
             'payments' => ['required', 'array', 'min:1', 'max:5'],
             'payments.*.amount' => ['required', 'integer', 'min:1'],
-            'payments.*.reference_number' => ['required', 'string', 'max:40'],
-            'admin_login' => ['nullable', 'string'],
-            'admin_password' => ['nullable', 'string'],
-        ], [], ['payments.*.reference_number' => 'no. referensi', 'payments.*.amount' => 'nominal']);
+        ], [], ['payments.*.amount' => 'nominal']);
 
-        $approver = null;
-        if (! empty($data['admin_login'])) {
-            $approver = $this->verifyAdmin($data['admin_login'], (string) ($data['admin_password'] ?? ''));
-        }
-
-        $transaction = $this->checkouts->confirm($checkout, $request->user(), $data['payments'], $approver);
+        $payments = array_map(fn (array $payment): array => ['amount' => (int) $payment['amount']], $data['payments']);
+        $transaction = $this->checkouts->confirm($checkout, $request->user(), $payments);
 
         return response()->json([
             'transaction' => $transaction->number,
@@ -131,10 +120,9 @@ class PosController extends Controller
         Gate::authorize('use-pos');
         $data = $request->validate([
             'reason' => ['required', 'string', 'max:500'],
-            'reference_number' => ['nullable', 'string', 'max:100'],
         ], [], ['reason' => 'alasan']);
 
-        $this->checkouts->cancel($checkout, $request->user(), $data['reason'], $data['reference_number'] ?? null);
+        $this->checkouts->cancel($checkout, $request->user(), $data['reason']);
 
         return response()->json(['ok' => true]);
     }
@@ -145,19 +133,6 @@ class PosController extends Controller
         $transaction->load(['items', 'payments', 'cashier', 'overpayment']);
 
         return view('pos.receipt', ['transaction' => $transaction]);
-    }
-
-    /**
-     * Izin Admin untuk no. referensi ganda: kredensial Admin aktif diketik di layar kasir (PLAN D11).
-     */
-    private function verifyAdmin(string $login, string $password): User
-    {
-        $admin = User::query()->where('username', $login)->orWhere('email', $login)->first();
-        if ($admin === null || ! Hash::check($password, $admin->password) || ! $admin->canSignIn() || ! Gate::forUser($admin)->allows('approve-duplicate-reference')) {
-            throw ValidationException::withMessages(['admin_login' => 'Kredensial Admin tidak valid.']);
-        }
-
-        return $admin;
     }
 
     /**

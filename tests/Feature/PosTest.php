@@ -8,6 +8,9 @@ use App\Models\Supplier;
 use App\Models\Transaction;
 use App\Services\CheckoutService;
 use App\Services\Settings;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Schema;
 
 it('locks prices on Bayar and blocks a second open checkout with 409', function () {
     $placement = placementWithStock(5000, stock: 10);
@@ -61,7 +64,7 @@ it('ignores price changes made after Bayar', function () {
 
     $checkout = $service->open($kasir, [['placement_id' => $placement->id, 'qty' => 1]]);
     $placement->product->update(['base_selling_price' => 9000]);
-    $transaction = $service->confirm($checkout, $kasir, [['amount' => 5000, 'reference_number' => '123456']]);
+    $transaction = $service->confirm($checkout, $kasir, [['amount' => 5000]]);
 
     expect($transaction->total)->toBe(5000)->and($transaction->items->first()->base_selling_price)->toBe(5000);
 });
@@ -74,7 +77,7 @@ it('keeps the commission locked at Bayar even if a new commission is approved be
 
     $settings = app(Settings::class);
     $settings->decideChange($settings->requestCommissionChange(2000, admin(), 'Naik'), dosen(), true, null);
-    $transaction = $service->confirm($checkout, $kasir, [['amount' => 5000, 'reference_number' => '123457']]);
+    $transaction = $service->confirm($checkout, $kasir, [['amount' => 5000]]);
 
     expect($transaction->items->first()->only(['commission_bp', 'commission_unit', 'supplier_net_unit']))
         ->toBe(['commission_bp' => 1500, 'commission_unit' => 750, 'supplier_net_unit' => 4250])
@@ -90,7 +93,7 @@ it('never sends commission or supplier net to the cashier', function () {
     foreach (['commission', 'supplier_net', '3673', '648'] as $needle) {
         expect($open->getContent())->not->toContain($needle);
     }
-    $transaction = app(CheckoutService::class)->confirm(PosCheckout::query()->findOrFail($open->json('checkout.id')), $kasir, [['amount' => 4321, 'reference_number' => '123458']]);
+    $transaction = app(CheckoutService::class)->confirm(PosCheckout::query()->findOrFail($open->json('checkout.id')), $kasir, [['amount' => 4321]]);
 
     foreach ([route('pos.index'), route('pos.receipt', $transaction), route('transactions.index'), route('transactions.show', $transaction)] as $url) {
         $response = $this->actingAs($kasir)->get($url)->assertOk();
@@ -109,38 +112,38 @@ it('confirms still when stock has gone negative after Bayar', function () {
 
     $ca = $service->open($a, [['placement_id' => $placement->id, 'qty' => 1]]);
     $cb = $service->open($b, [['placement_id' => $placement->id, 'qty' => 1]]);
-    $service->confirm($ca, $a, [['amount' => $ca->total, 'reference_number' => '111111']]);
-    $service->confirm($cb, $b, [['amount' => $cb->total, 'reference_number' => '222222']]);
+    $service->confirm($ca, $a, [['amount' => $ca->total]]);
+    $service->confirm($cb, $b, [['amount' => $cb->total]]);
 
     expect($placement->refresh()->stock)->toBe(-1);
 });
 
-it('rejects a reference used in the last 90 days unless an admin approves', function () {
+it('confirms a payment without any reference number and ignores one if sent', function () {
     $placement = placementWithStock(stock: 5);
     $kasir = kasir();
-    $admin = admin(['username' => 'adminpos']);
-    sell($kasir, [[$placement, 1]], [['amount' => 5000, 'reference_number' => '777777']]);
+    $first = app(CheckoutService::class)->open($kasir, [['placement_id' => $placement->id, 'qty' => 1]]);
 
-    $checkout = app(CheckoutService::class)->open($kasir, [['placement_id' => $placement->id, 'qty' => 1]]);
-    $url = route('pos.confirm', $checkout);
+    $this->actingAs($kasir)->postJson(route('pos.confirm', $first), ['payments' => [['amount' => 5000]]])->assertOk();
 
-    $this->actingAs($kasir)->postJson($url, ['payments' => [['amount' => 5000, 'reference_number' => '777777']]])
-        ->assertUnprocessable()->assertJsonValidationErrors('duplicate_reference');
-    $this->actingAs($kasir)->postJson($url, ['payments' => [['amount' => 5000, 'reference_number' => '777777']], 'admin_login' => 'adminpos', 'admin_password' => 'salah'])
-        ->assertJsonValidationErrors('admin_login');
-    $this->actingAs($kasir)->postJson($url, ['payments' => [['amount' => 5000, 'reference_number' => '777777']], 'admin_login' => 'adminpos', 'admin_password' => 'password'])
-        ->assertOk();
+    $second = app(CheckoutService::class)->open($kasir, [['placement_id' => $placement->id, 'qty' => 1]]);
+    $this->actingAs($kasir)->postJson(route('pos.confirm', $second), ['payments' => [['amount' => 5000]]])->assertOk();
 
-    expect(AuditLog::query()->where('action', 'payment.duplicate_approved')->where('user_id', $admin->id)->exists())->toBeTrue();
+    expect(Transaction::query()->count())->toBe(2)
+        ->and(Schema::hasColumn('payments', 'reference_number'))->toBeFalse()
+        ->and(Schema::hasColumn('payments', 'duplicate_approved_by'))->toBeFalse()
+        ->and(Schema::hasColumn('pos_checkouts', 'reference_number'))->toBeFalse()
+        ->and(Route::has('pos.index'))->toBeTrue()
+        ->and(Gate::has('approve-duplicate-reference'))->toBeFalse();
 });
 
-it('rejects references with the wrong number of digits', function () {
+it('accepts two identical amounts in a row without asking for an admin', function () {
     $placement = placementWithStock(stock: 5);
     $kasir = kasir();
-    $checkout = app(CheckoutService::class)->open($kasir, [['placement_id' => $placement->id, 'qty' => 1]]);
 
-    $this->actingAs($kasir)->postJson(route('pos.confirm', $checkout), ['payments' => [['amount' => 5000, 'reference_number' => '12345']]])
-        ->assertJsonValidationErrors('payments.0.reference_number');
+    sell($kasir, [[$placement, 1]], [['amount' => 5000]]);
+    sell($kasir, [[$placement, 1]], [['amount' => 5000]]);
+
+    expect(Transaction::query()->count())->toBe(2)->and(AuditLog::query()->where('action', 'payment.duplicate_approved')->exists())->toBeFalse();
 });
 
 it('needs a second payment when underpaid and records overpayment', function () {
@@ -149,14 +152,14 @@ it('needs a second payment when underpaid and records overpayment', function () 
     $service = app(CheckoutService::class);
 
     $checkout = $service->open($kasir, [['placement_id' => $placement->id, 'qty' => 1]]);
-    $this->actingAs($kasir)->postJson(route('pos.confirm', $checkout), ['payments' => [['amount' => 2300, 'reference_number' => '300001']]])
+    $this->actingAs($kasir)->postJson(route('pos.confirm', $checkout), ['payments' => [['amount' => 2300]]])
         ->assertJsonValidationErrors('payments');
     $this->actingAs($kasir)->postJson(route('pos.confirm', $checkout), ['payments' => [
-        ['amount' => 2300, 'reference_number' => '300001'], ['amount' => 200, 'reference_number' => '300002'],
+        ['amount' => 2300], ['amount' => 200],
     ]])->assertOk();
     expect(Transaction::query()->firstOrFail()->payments)->toHaveCount(2);
 
-    $over = sell($kasir, [[$placement, 1]], [['amount' => 3000, 'reference_number' => '300003']]);
+    $over = sell($kasir, [[$placement, 1]], [['amount' => 3000]]);
     expect(Overpayment::query()->where('transaction_id', $over->id)->value('amount'))->toBe(500);
 });
 
@@ -166,26 +169,26 @@ it('requires a reason to cancel after Bayar and logs the cart', function () {
     $checkout = app(CheckoutService::class)->open($kasir, [['placement_id' => $placement->id, 'qty' => 2]]);
 
     $this->actingAs($kasir)->postJson(route('pos.cancel', $checkout), ['reason' => ''])->assertJsonValidationErrors('reason');
-    $this->actingAs($kasir)->postJson(route('pos.cancel', $checkout), ['reason' => 'Pembeli batal', 'reference_number' => '445566'])->assertOk();
+    $this->actingAs($kasir)->postJson(route('pos.cancel', $checkout), ['reason' => 'Pembeli batal'])->assertOk();
 
     $log = AuditLog::query()->where('action', 'pos.cancelled')->firstOrFail();
     expect($checkout->refresh()->status)->toBe(CheckoutStatus::Cancelled)
         ->and($log->after['total'])->toBe(10000)
-        ->and($log->after['reference_number'])->toBe('445566')
+        ->and($log->after)->not->toHaveKey('reference_number')
         ->and($log->after['items'][0]['qty'])->toBe(2)
         ->and($log->user_id)->toBe($kasir->id)
         ->and(Transaction::query()->count())->toBe(0);
 });
 
-it('shows a receipt with number, showcase and reference but no purchase price', function () {
+it('shows a receipt with number and showcase but no reference number or base price', function () {
     $placement = placementWithStock(4000, kulkas(), 3);
     $kasir = kasir();
-    $transaction = sell($kasir, [[$placement, 1]], [['amount' => 4500, 'reference_number' => '654321']]);
+    $transaction = sell($kasir, [[$placement, 1]], [['amount' => 4500]]);
 
     $this->actingAs($kasir)->get(route('pos.receipt', $transaction))->assertOk()
         ->assertSee($transaction->number)
         ->assertSee($placement->product->name.' · Kulkas (dingin)')
-        ->assertSee('654321')
+        ->assertDontSee('Ref.')
         ->assertDontSee('Rp4.000');
 });
 

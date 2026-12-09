@@ -95,7 +95,6 @@ class DemoSeeder extends Seeder
         }
 
         // Transaksi beberapa hari terakhir.
-        $reference = 482100;
         $baskets = [
             [['PRD-001@RAK-UMUM', 2], ['PRD-003@KULKAS', 1]],
             [['PRD-002@RAK-UMUM', 3]],
@@ -116,7 +115,7 @@ class DemoSeeder extends Seeder
                 Carbon::setTestNow($at);
                 $items = array_map(fn ($line) => ['placement_id' => $placements[$line[0]]->id, 'qty' => $line[1]], $basket);
                 $open = $checkout->open($cashier, $items);
-                $checkout->confirm($open, $cashier, [['amount' => $open->total, 'reference_number' => (string) ($reference++)]]);
+                $checkout->confirm($open, $cashier, [['amount' => $open->total]]);
             }
         }
 

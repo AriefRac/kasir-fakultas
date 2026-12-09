@@ -45,7 +45,7 @@
                             <div>
                                 <p class="text-[18px] font-bold">{{ rupiah($claim->amount) }} <span class="text-[15px] font-semibold text-ink-2">dari {{ rupiah($claim->transaction->total) }} · {{ $claim->transaction->number }}</span></p>
                                 <p class="mt-1 text-[15px] text-ink-2">Alasan: {{ $claim->reason }}</p>
-                                <p class="mt-1 text-caption text-ink-3">Ref {{ $claim->transaction->referenceNumbers() }} · diusulkan {{ $claim->proposer->name }}, {{ wib_datetime($claim->created_at) }}</p>
+                                <p class="mt-1 text-caption text-ink-3">Dibayar {{ wib_time($claim->transaction->paid_at) }} · diusulkan {{ $claim->proposer->name }}, {{ wib_datetime($claim->created_at) }}</p>
                             </div>
                             <div class="flex flex-wrap gap-2">
                                 <x-button variant="secondary" size="sm" :href="route('transactions.show', $claim->transaction)">Transaksi</x-button>
