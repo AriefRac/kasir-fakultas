@@ -52,7 +52,7 @@ Task 8 tidak bergantung pada task lain selain 0, jadi bisa dikerjakan kapan saja
 
 ## Fase 0 — Persiapan
 
-- [ ] **0. Branch kerja & baseline**
+- [x] **0. Branch kerja & baseline** — selesai 9 Des 2026: commit docs `b1f7141` di branch `feat/prd-v2`; baseline 93 tes / 438 assertion lulus (±323 detik), Pint bersih, Larastan 0 error
   - Dengan izin pengguna: commit perubahan dokumen v2.x (`docs/PRD.md`, `docs/design.md`, `docs/PLAN.md`, `docs/tasks.md`, penghapusan `docs/design-map.md`) sebagai commit docs tersendiri, lalu buat branch `feat/prd-v2` dari `main`.
   - Jalankan dan catat baseline: `php artisan test --compact` (jumlah tes/assertion), `composer analyse`, `vendor/bin/pint --test`.
   - tes: — (baseline saja)
