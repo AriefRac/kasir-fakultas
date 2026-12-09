@@ -3,11 +3,11 @@
     $pending = $requests->firstWhere('status', \App\Enums\RequestStatus::Requested);
 @endphp
 <x-layouts.app title="Pengaturan">
-    <x-page-header title="Pengaturan" subtitle="{{ $canEdit ? 'Perubahan tercatat di audit log. Markup baru berlaku setelah disetujui Dosen Pengawas.' : 'Lihat saja. Anda menyetujui perubahan markup di kotak persetujuan.' }}" />
+    <x-page-header title="Pengaturan" subtitle="{{ $canEdit ? 'Perubahan tercatat di audit log. Komisi baru berlaku setelah disetujui Dosen Pengawas.' : 'Lihat saja. Anda menyetujui perubahan komisi di kotak persetujuan.' }}" />
 
     <div class="flex flex-wrap gap-6">
         <div class="flex flex-[999_1_560px] flex-col gap-6">
-            <x-card title="Markup" subtitle="Persentase dari harga beli; pendapatan pengelola (FR-SET-01).">
+            <x-card title="Komisi" subtitle="Persentase dari harga jual dasar, dipotong dari hak supplier; pendapatan pengelola (FR-SET-01).">
                 <div class="flex flex-wrap items-end justify-between gap-4">
                     <div>
                         <p class="text-caption text-ink-3">Berlaku sekarang</p>
@@ -18,9 +18,9 @@
                     @endif
                 </div>
                 @if ($canEdit && ! $pending)
-                    <form method="POST" action="{{ route('settings.markup') }}" class="mt-5 grid gap-4 sm:grid-cols-[180px_1fr_auto] sm:items-end">
+                    <form method="POST" action="{{ route('settings.commission') }}" class="mt-5 grid gap-4 sm:grid-cols-[180px_1fr_auto] sm:items-end">
                         @csrf
-                        <x-input name="markup_percent" type="number" step="0.01" min="0" max="100" label="Markup baru (%)" required />
+                        <x-input name="commission_percent" type="number" step="0.01" min="0" max="100" label="Komisi baru (%)" required />
                         <x-input name="reason" label="Alasan" required placeholder="Contoh: kenaikan biaya operasional" />
                         <x-button variant="soft" icon="send">Ajukan ke Dosen</x-button>
                     </form>
@@ -47,7 +47,7 @@
                     <x-card title="Harga & stok">
                         <div class="grid gap-5 sm:grid-cols-2">
                             <x-input name="default_cold_fee" label="Biaya showcase default kulkas baru" :value="$s['default_cold_fee']" money />
-                            <x-input name="mdr_percent" type="number" step="0.01" min="0" max="10" label="MDR QRIS (%)" :value="((int) $s['mdr_bp']) / 100" hint="Ditanggung pengelola dari markup. Default 0%." />
+                            <x-input name="mdr_percent" type="number" step="0.01" min="0" max="10" label="MDR QRIS (%)" :value="((int) $s['mdr_bp']) / 100" hint="Ditanggung pengelola dari komisi. Default 0%." />
                             <label class="choice-card sm:col-span-2">
                                 <input type="checkbox" name="allow_negative_stock" value="1" @checked($s['allow_negative_stock']) class="size-5 accent-primary">
                                 <span><span class="block font-bold">Izinkan stok minus</span><span class="text-caption text-ink-3">Jika aktif, kasir tetap bisa menekan Bayar walau qty melebihi stok tercatat (FR-STK-05).</span></span>

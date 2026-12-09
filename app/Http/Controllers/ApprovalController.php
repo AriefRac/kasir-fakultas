@@ -33,13 +33,13 @@ class ApprovalController extends Controller
         return view('approvals.index', ['items' => $items, 'tab' => $tab]);
     }
 
-    public function markup(Request $request, SettingChangeRequest $changeRequest, Settings $settings): RedirectResponse
+    public function commission(Request $request, SettingChangeRequest $changeRequest, Settings $settings): RedirectResponse
     {
         Gate::authorize('decide');
         [$approve, $note] = $this->decision($request);
         $settings->decideChange($changeRequest, $request->user(), $approve, $note);
 
-        return back()->with('status', $approve ? 'Markup baru berlaku mulai sekarang untuk penjualan berikutnya.' : 'Perubahan markup ditolak.');
+        return back()->with('status', $approve ? 'Komisi baru berlaku mulai sekarang untuk penjualan berikutnya.' : 'Perubahan komisi ditolak.');
     }
 
     public function unfunded(Request $request, UnfundedClaim $claim, ReconciliationService $recon): RedirectResponse

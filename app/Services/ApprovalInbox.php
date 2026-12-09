@@ -29,7 +29,7 @@ class ApprovalInbox
         return [
             'payout' => PayoutPeriod::query()->with('submitter')->where('status', PayoutPeriodStatus::Submitted)->oldest('submitted_at')->get(),
             'unfunded' => UnfundedClaim::query()->with(['transaction.payments', 'proposer'])->where('status', ClaimStatus::Proposed)->oldest()->get(),
-            'markup' => SettingChangeRequest::query()->with('requester')->where('status', RequestStatus::Requested)->oldest()->get(),
+            'commission' => SettingChangeRequest::query()->with('requester')->where('status', RequestStatus::Requested)->oldest()->get(),
             'opname' => StockOpname::query()->with(['showcase', 'counter', 'lines.placement.product'])->where('status', OpnameStatus::Submitted)->where('counter_role', Role::Admin)->oldest()->get(),
             'account' => User::query()->with('approver')->where('role', Role::Dosen)->where('status', UserStatus::PendingApproval)->oldest()->get(),
             'bank' => BankAccountCorrection::query()->with(['payout.supplier', 'payout.period', 'requester'])->where('status', RequestStatus::Requested)->oldest()->get(),

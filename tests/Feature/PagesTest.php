@@ -47,7 +47,7 @@ it('opens every admin page', function () {
 });
 
 it('opens the dosen approval inbox tabs and supervision pages', function () {
-    foreach (['payout', 'unfunded', 'markup', 'opname', 'account', 'bank'] as $tab) {
+    foreach (['payout', 'unfunded', 'commission', 'opname', 'account', 'bank'] as $tab) {
         $this->actingAs($this->dosen)->get(route('approvals.index', ['tab' => $tab]))->assertOk();
     }
     $this->actingAs($this->dosen)->get(route('approvals.index', ['tab' => 'opname']))->assertSee($this->opname->code);

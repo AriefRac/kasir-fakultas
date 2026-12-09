@@ -78,7 +78,7 @@ Task 8 tidak bergantung pada task lain selain 0, jadi bisa dikerjakan kapan saja
     - ubah `tests/Unit/MoneyTest.php`, `tests/Feature/MasterDataTest.php` (field `base_selling_price`, harga akhir Rak Umum = harga dasar, Kulkas = dasar + 500; komisi & hak supplier tampil untuk Admin/Dosen).
   - kode: migrasi `000001` (`purchase_price` → `base_selling_price`), `app/Services/PriceCalculator.php`, `app/Services/Settings.php` (kunci `markup_bp` → `commission_bp`, method `commissionBp`), `app/Models/Product.php`, `Placement.php`, `database/factories/ProductFactory.php`, `tests/Pest.php` (helper), `ProductController`, `PlacementController`, `ShowcaseController` (label), view `products/*`, `placements/edit`, `showcases/form`, `suppliers/show`, `pdf/stock-receipt` (tampilkan harga jual dasar), `config/audit.php`.
 
-- [ ] **3. Pengajuan & persetujuan perubahan komisi** (FR-SET-01, PRD 4.3; design §6.4, §10.1)
+- [x] **3. Pengajuan & persetujuan perubahan komisi** (FR-SET-01, PRD 4.3; design §6.4, §10.1)
   - tes: ubah `tests/Feature/SettingsTest.php`: Admin mengajukan `commission_bp` lewat `settings.commission`; ditolak jika masih ada pengajuan `requested` atau nilai sama; hanya Dosen yang bisa memutuskan lewat `approvals.commission`; Admin ditolak 403; setelah disetujui `PriceCalculator` memakai nilai baru; URI lama `pengaturan/markup` dan `persetujuan/markup/*` → 404.
   - kode: `app/Services/Settings.php` (`requestCommissionChange`, `decideChange`), `SettingController`, `ApprovalController`, `app/Services/ApprovalInbox.php`, `app/Models/SettingChangeRequest.php`, `routes/web.php`, view `settings/edit`, `approvals/index`.
 

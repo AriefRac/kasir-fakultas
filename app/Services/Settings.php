@@ -102,13 +102,13 @@ class Settings
         });
     }
 
-    public function requestMarkupChange(int $newBasisPoints, User $user, ?string $reason): SettingChangeRequest
+    public function requestCommissionChange(int $newBasisPoints, User $user, ?string $reason): SettingChangeRequest
     {
         if (SettingChangeRequest::query()->where('key', 'commission_bp')->where('status', RequestStatus::Requested)->exists()) {
-            throw ValidationException::withMessages(['markup' => 'Masih ada pengajuan markup yang menunggu keputusan Dosen.']);
+            throw ValidationException::withMessages(['commission' => 'Masih ada pengajuan komisi yang menunggu keputusan Dosen.']);
         }
         if ($newBasisPoints === $this->commissionBp()) {
-            throw ValidationException::withMessages(['markup' => 'Markup baru sama dengan markup yang berlaku.']);
+            throw ValidationException::withMessages(['commission' => 'Komisi baru sama dengan komisi yang berlaku.']);
         }
 
         $request = SettingChangeRequest::query()->create([
@@ -119,13 +119,13 @@ class Settings
             'requested_by' => $user->id,
             'status' => RequestStatus::Requested,
         ]);
-        $this->audit->log('setting.markup_requested', $request, ['commission_bp' => $this->commissionBp()], ['commission_bp' => $newBasisPoints, 'reason' => $reason], $user);
+        $this->audit->log('setting.commission_requested', $request, ['commission_bp' => $this->commissionBp()], ['commission_bp' => $newBasisPoints, 'reason' => $reason], $user);
 
         return $request;
     }
 
     /**
-     * Dosen memutuskan; markup berlaku sejak waktu persetujuan, untuk penjualan setelahnya.
+     * Dosen memutuskan; komisi berlaku sejak waktu persetujuan, untuk penjualan setelahnya.
      */
     public function decideChange(SettingChangeRequest $request, User $dosen, bool $approve, ?string $note): void
     {
@@ -146,7 +146,7 @@ class Settings
                 $this->put($request->key, $request->new_value, $dosen);
             }
             $this->audit->log(
-                $approve ? 'setting.markup_approved' : 'setting.markup_rejected',
+                $approve ? 'setting.commission_approved' : 'setting.commission_rejected',
                 $request,
                 ['commission_bp' => $request->old_value],
                 ['commission_bp' => $request->new_value, 'note' => $note],

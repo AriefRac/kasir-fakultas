@@ -121,7 +121,7 @@ Route::middleware(['auth', 'usable'])->group(function () {
         // Kotak persetujuan Dosen — SCR-21
         Route::middleware('role:dosen')->prefix('persetujuan')->name('approvals.')->group(function () {
             Route::get('/', [ApprovalController::class, 'index'])->name('index');
-            Route::post('/markup/{changeRequest}', [ApprovalController::class, 'markup'])->name('markup');
+            Route::post('/komisi/{changeRequest}', [ApprovalController::class, 'commission'])->name('commission');
             Route::post('/tanpa-dana/{claim}', [ApprovalController::class, 'unfunded'])->name('unfunded');
             Route::post('/akun/{candidate}', [ApprovalController::class, 'dosen'])->name('dosen');
             Route::post('/rekening/{correction}', [ApprovalController::class, 'bankCorrection'])->name('bank-correction');
@@ -133,7 +133,7 @@ Route::middleware(['auth', 'usable'])->group(function () {
             Route::post('/pengguna/{user}/reset-password', [UserController::class, 'resetPassword'])->name('users.reset-password');
             Route::post('/pengguna/{user}/status', [UserController::class, 'toggleStatus'])->name('users.toggle-status');
             Route::put('/pengaturan', [SettingController::class, 'update'])->name('settings.update');
-            Route::post('/pengaturan/markup', [SettingController::class, 'requestMarkup'])->name('settings.markup');
+            Route::post('/pengaturan/komisi', [SettingController::class, 'requestCommission'])->name('settings.commission');
         });
         Route::middleware('role:admin,dosen')->group(function () {
             Route::get('/pengaturan', [SettingController::class, 'edit'])->name('settings.edit');

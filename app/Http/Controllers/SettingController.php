@@ -11,7 +11,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 /**
- * Pengaturan sistem (SCR-23, FR-SET-01..06). Markup diajukan Admin, disetujui Dosen.
+ * Pengaturan sistem (SCR-23, FR-SET-01..06). Komisi diajukan Admin, disetujui Dosen.
  */
 class SettingController extends Controller
 {
@@ -75,16 +75,16 @@ class SettingController extends Controller
         return back()->with('status', 'Pengaturan disimpan.');
     }
 
-    public function requestMarkup(Request $request): RedirectResponse
+    public function requestCommission(Request $request): RedirectResponse
     {
         Gate::authorize('manage-settings');
         $data = $request->validate([
-            'markup_percent' => ['required', 'numeric', 'min:0', 'max:100'],
+            'commission_percent' => ['required', 'numeric', 'min:0', 'max:100'],
             'reason' => ['required', 'string', 'max:500'],
-        ], [], ['markup_percent' => 'markup', 'reason' => 'alasan']);
+        ], [], ['commission_percent' => 'komisi', 'reason' => 'alasan']);
 
-        $this->settings->requestMarkupChange((int) round(((float) $data['markup_percent']) * 100), $request->user(), $data['reason']);
+        $this->settings->requestCommissionChange((int) round(((float) $data['commission_percent']) * 100), $request->user(), $data['reason']);
 
-        return back()->with('status', 'Perubahan markup diajukan ke Dosen Pengawas. Harga jual belum berubah sampai disetujui.');
+        return back()->with('status', 'Perubahan komisi diajukan ke Dosen Pengawas. Komisi lama tetap berlaku sampai disetujui.');
     }
 }

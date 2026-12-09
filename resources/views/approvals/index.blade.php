@@ -2,7 +2,7 @@
     $tabs = [
         'payout' => ['Pencairan', 'calendar-days'],
         'unfunded' => ['Tanpa dana', 'circle-alert'],
-        'markup' => ['Markup', 'percent'],
+        'commission' => ['Komisi', 'percent'],
         'opname' => ['Opname Admin', 'clipboard-check'],
         'account' => ['Akun Dosen', 'user-plus'],
         'bank' => ['Rekening', 'landmark'],
@@ -59,8 +59,8 @@
                 @endforelse
                 @break
 
-            @case('markup')
-                @forelse ($items['markup'] as $req)
+            @case('commission')
+                @forelse ($items['commission'] as $req)
                     <x-card>
                         <div class="flex flex-wrap items-start justify-between gap-4">
                             <div>
@@ -69,13 +69,13 @@
                                 <p class="mt-1 text-caption text-ink-3">Diajukan {{ $req->requester->name }}, {{ wib_datetime($req->created_at) }}</p>
                             </div>
                             <div class="flex flex-wrap gap-2">
-                                <x-confirm :action="route('approvals.markup', $req)" title="Setujui markup {{ \App\Support\Money::bpToPercent((int) $req->new_value) }}?" trigger="Setujui" trigger-variant="primary" :fields="['decision' => 'approve']" confirm="Setujui" reason="note" reason-label="Catatan (opsional)" :reason-required="false">Harga jual semua penempatan dihitung ulang dan berlaku sejak sekarang. Transaksi lama tidak berubah.</x-confirm>
-                                <x-confirm :action="route('approvals.markup', $req)" title="Tolak perubahan markup?" variant="danger" trigger="Tolak" :fields="['decision' => 'reject']" confirm="Tolak" reason="note" reason-label="Alasan penolakan">Markup tetap seperti sekarang.</x-confirm>
+                                <x-confirm :action="route('approvals.commission', $req)" title="Setujui komisi {{ \App\Support\Money::bpToPercent((int) $req->new_value) }}?" trigger="Setujui" trigger-variant="primary" :fields="['decision' => 'approve']" confirm="Setujui" reason="note" reason-label="Catatan (opsional)" :reason-required="false">Komisi baru dipotong dari hak supplier untuk penjualan sejak sekarang. Harga jual ke pembeli dan transaksi lama tidak berubah.</x-confirm>
+                                <x-confirm :action="route('approvals.commission', $req)" title="Tolak perubahan komisi?" variant="danger" trigger="Tolak" :fields="['decision' => 'reject']" confirm="Tolak" reason="note" reason-label="Alasan penolakan">Komisi tetap seperti sekarang.</x-confirm>
                             </div>
                         </div>
                     </x-card>
                 @empty
-                    <x-card><x-empty icon="percent" title="Tidak ada pengajuan markup" /></x-card>
+                    <x-card><x-empty icon="percent" title="Tidak ada pengajuan komisi" /></x-card>
                 @endforelse
                 @break
 
