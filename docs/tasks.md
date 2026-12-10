@@ -184,7 +184,7 @@ Task 8 tidak bergantung pada task lain selain 0, jadi bisa dikerjakan kapan saja
 
 ## Fase 7 — Data demo & penutup
 
-- [ ] **16. Seeder demo sesuai contoh PRD v2.0** (PRD 5.3, 5.4)
+- [x] **16. Seeder demo sesuai contoh PRD v2.0** (PRD 5.3, 5.4)
   - tes: baru `tests/Feature/DemoSeederTest.php`: setelah `DemoSeeder` dan rekonsiliasi semua pembayaran, draf pencairan periode contoh menghasilkan angka PRD 5.4.
   - kode: `database/seeders/DemoSeeder.php`, `database/factories/*`. Pastikan `php artisan migrate:fresh --seed` berjalan di MySQL lokal.
 
