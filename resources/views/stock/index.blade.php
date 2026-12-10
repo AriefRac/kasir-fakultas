@@ -17,7 +17,35 @@
         <x-button variant="secondary" icon="search">Terapkan</x-button>
     </form>
 
-    <x-table caption="Stok per showcase">
+    {{-- HP: daftar kartu --}}
+    <ul data-mobile-list class="space-y-3 md:hidden" aria-label="Stok per showcase">
+        @forelse ($products as $product)
+            @php $byShowcase = $product->activePlacements->keyBy('showcase_id'); @endphp
+            <li class="rounded-card bg-surface p-4 shadow-soft">
+                <div class="flex items-start justify-between gap-3">
+                    <div class="min-w-0">
+                        <p class="font-bold">{{ $product->name }}</p>
+                        <p class="text-caption text-ink-3">{{ $product->supplier->name }}</p>
+                    </div>
+                    <p class="shrink-0 text-right"><span class="block text-[18px] font-bold">{{ $product->activePlacements->sum('stock') }}</span><span class="text-caption text-ink-3">total</span></p>
+                </div>
+                <ul class="mt-3 flex flex-wrap gap-2" aria-label="Stok per showcase {{ $product->name }}">
+                    @foreach ($showcases as $showcase)
+                        @php $placement = $byShowcase->get($showcase->id); @endphp
+                        @if ($placement)
+                            <li @class(['inline-flex items-center gap-1 rounded-full bg-page px-2.5 py-1 text-[13px]', 'text-danger' => $placement->stock <= 0])>
+                                <x-icon :name="$showcase->icon()" class="size-3.5" /> {{ $showcase->name }} <span class="font-bold">{{ $placement->stock }}</span>
+                            </li>
+                        @endif
+                    @endforeach
+                </ul>
+            </li>
+        @empty
+            <li class="rounded-card bg-surface p-4 shadow-soft"><x-empty icon="package" title="Belum ada stok">Daftarkan produk dan catat barang masuk.</x-empty></li>
+        @endforelse
+    </ul>
+
+    <x-table caption="Stok per showcase" class="max-md:hidden">
         <thead>
             <tr>
                 <th scope="col" class="th">Produk</th>

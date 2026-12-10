@@ -29,3 +29,21 @@ it('guards bottom nav links against leaving a dirty cart', function () {
 
     expect(substr_count($nav, '$store.navGuard.intercept($event)'))->toBe(4);
 });
+
+it('renders a mobile card list on the four phone pages', function () {
+    $admin = admin();
+    $placement = placementWithStock(4000, rakUmum(), 20);
+    $trx = sell(kasir(), [[$placement, 1]]);
+
+    foreach (['transactions.index', 'stock.index', 'payouts.index', 'cashier-recap'] as $name) {
+        $this->actingAs($admin)->get(route($name))->assertOk()->assertSee('data-mobile-list', false);
+    }
+    $this->actingAs($admin)->get(route('transactions.index'))
+        ->assertSeeInOrder(['data-mobile-list', $trx->number], false);
+});
+
+it('shows an empty state in the mobile list when there is no data', function () {
+    $html = $this->actingAs(admin())->get(route('payouts.index'))->getContent();
+
+    expect(str($html)->after('data-mobile-list')->before('</ul>')->toString())->toContain('Belum ada');
+});

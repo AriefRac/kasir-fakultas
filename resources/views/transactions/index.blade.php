@@ -26,7 +26,25 @@
         @endforeach
     </div>
 
-    <x-table caption="Daftar transaksi">
+    {{-- HP: daftar kartu --}}
+    <ul data-mobile-list class="space-y-3 md:hidden" aria-label="Daftar transaksi">
+        @forelse ($transactions as $trx)
+            <li class="relative rounded-card bg-surface p-4 shadow-soft has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-primary">
+                <div class="flex items-start justify-between gap-3">
+                    <a href="{{ route('transactions.show', $trx) }}" class="font-bold text-primary after:absolute after:inset-0 focus:outline-none">{{ $trx->number }}</a>
+                    <span class="shrink-0 text-[16px] font-bold">{{ rupiah($trx->total) }}</span>
+                </div>
+                <p class="mt-1 text-caption text-ink-3">{{ wib_date($trx->paid_at) }} · {{ wib_time($trx->paid_at) }}@unless ($isKasir) · {{ $trx->cashier->name }}@endunless · {{ $trx->items->sum('qty') }} barang</p>
+                <div class="mt-2"><x-status :value="$trx->status" /></div>
+            </li>
+        @empty
+            <li class="rounded-card bg-surface p-4 shadow-soft">
+                <x-empty icon="receipt-text" :title="$search !== '' ? 'Tidak ada transaksi dengan nomor itu' : 'Belum ada transaksi'" />
+            </li>
+        @endforelse
+    </ul>
+
+    <x-table caption="Daftar transaksi" class="max-md:hidden">
         <thead>
             <tr>
                 <th scope="col" class="th">No. transaksi</th>
