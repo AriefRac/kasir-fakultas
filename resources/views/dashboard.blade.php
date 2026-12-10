@@ -30,17 +30,15 @@
 <x-layouts.app title="Dashboard">
     {{-- Banner ungu --}}
     <section class="on-dark rounded-panel bg-brand-600 p-4 text-white sm:p-6" aria-labelledby="dashboard-greeting">
-        <div class="flex flex-wrap items-start justify-between gap-4">
-            <div class="min-w-0">
-                <h1 id="dashboard-greeting" class="flex items-center gap-2 text-[26px] leading-tight font-semibold tracking-[-0.02em] sm:text-[32px]">
-                    {{ $greeting }}, {{ \Illuminate\Support\Str::of($user->name)->before(' ') }}
-                    <x-icon name="sparkles" class="size-6 shrink-0 text-amber-light sm:size-7" />
-                </h1>
-                <p class="mt-1 text-[15px] text-white/90">
-                    {{ \App\Support\Wib::dayName(now()) }}, {{ wib_date(now()) }} · Ringkasan omzet, komisi, dan transaksi {{ \Illuminate\Support\Str::lower($selectedPeriod->label()) }}.
-                </p>
-            </div>
-            <div class="flex flex-wrap items-center gap-2">
+        <p class="text-[15px] text-white/80">{{ \App\Support\Wib::dayName(now()) }}, {{ wib_date(now()) }}</p>
+        <h1 id="dashboard-greeting" class="mt-1 text-[26px] leading-tight font-semibold tracking-[-0.02em] sm:text-[32px]">
+            {{ $greeting }}, {{ \Illuminate\Support\Str::of($user->name)->before(' ') }}
+        </h1>
+
+        {{-- Kontrol ringkasan: tepat di atas kartu yang dipengaruhinya --}}
+        <div class="mt-6 flex flex-wrap items-center justify-between gap-3">
+            <h2 class="text-[17px] font-semibold">Ringkasan {{ \Illuminate\Support\Str::lower($selectedPeriod->label()) }}</h2>
+            <div class="flex items-center gap-2">
                 {{-- Pilih periode: menu tautan bergaya kartu (bukan <select> bawaan browser) --}}
                 <div class="relative" x-data="{ open: false }" @keydown.escape.window="open = false" @click.outside="open = false">
                     <button type="button" class="inline-flex h-11 items-center gap-2 rounded-control bg-surface pr-3 pl-4 text-[15px] font-semibold text-ink shadow-soft hover:bg-brand-50 focus-visible:ring-4 focus-visible:ring-white/40 focus-visible:outline-none"
@@ -49,7 +47,7 @@
                         <x-icon name="chevron-down" class="size-4 text-ink-2 transition-transform duration-150" x-bind:class="open && 'rotate-180'" />
                     </button>
                     <ul id="period-menu" data-period-menu x-show="open" x-cloak x-transition.duration.150ms
-                        class="absolute top-full left-0 z-20 mt-2 w-52 rounded-2xl border border-line bg-surface p-1.5 text-ink shadow-pop">
+                        class="absolute top-full right-0 z-20 mt-2 w-52 rounded-2xl border border-line bg-surface p-1.5 text-ink shadow-pop">
                         @foreach (\App\Enums\DashboardPeriod::cases() as $option)
                             @php $isSelected = $option === $selectedPeriod; @endphp
                             <li>
@@ -67,18 +65,13 @@
                         @endforeach
                     </ul>
                 </div>
-                <a href="{{ route('reports.index') }}" class="inline-flex h-11 items-center gap-2 rounded-control bg-surface px-4 text-[15px] font-semibold text-ink shadow-soft hover:bg-brand-50">
+                <a href="{{ route('reports.index') }}" class="inline-flex h-11 items-center gap-2 rounded-control border border-white/40 px-4 text-[15px] font-semibold text-white transition-colors hover:bg-white/10">
                     <x-icon name="download" class="size-[18px]" /> Ekspor
                 </a>
-                @can('use-pos')
-                    <a href="{{ route('pos.index') }}" class="inline-flex h-11 items-center gap-2 rounded-control border border-white/40 px-4 text-[15px] font-semibold text-white hover:bg-white/10">
-                        <x-icon name="shopping-cart" class="size-[18px]" /> Buka kasir
-                    </a>
-                @endcan
             </div>
         </div>
 
-        <div class="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <div class="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             <x-stat-card icon="wallet" tone="violet" :value="rupiah($omzet)" note="Total QRIS lunas" label="Omzet" :href="route('transactions.index')" />
             <x-stat-card icon="percent" tone="green" :value="rupiah($commission)" :note="'Biaya showcase '.rupiah($cold)" label="Komisi" :href="route('reports.index')" />
             <x-stat-card icon="receipt" tone="rose" :value="number_format($count, 0, ',', '.')" :note="$count > 0 ? 'Rata-rata '.rupiah(intdiv($omzet, $count)) : 'Belum ada transaksi'" label="Transaksi lunas" :href="route('transactions.index')" />

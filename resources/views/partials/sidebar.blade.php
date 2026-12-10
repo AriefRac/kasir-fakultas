@@ -14,8 +14,8 @@
 {{-- Latar gelap drawer HP: klik untuk menutup --}}
 <div x-show="mobileOpen" x-cloak x-transition.opacity.duration.150ms class="fixed inset-0 z-40 bg-overlay md:hidden" @click="mobileOpen = false" aria-hidden="true"></div>
 
-<aside id="sidebar" class="fixed inset-y-0 left-0 z-50 flex w-64 shrink-0 -translate-x-full flex-col bg-surface px-4 py-5 shadow-pop transition-[transform,width] duration-150 md:sticky md:top-0 md:h-screen md:translate-x-0 md:shadow-none"
-       :class="{ 'translate-x-0': mobileOpen, 'md:w-[76px] md:px-3': rail }"
+<aside id="sidebar" class="fixed inset-y-0 right-0 z-50 flex w-64 shrink-0 translate-x-full flex-col bg-surface px-4 py-5 shadow-pop transition-[transform,width] duration-150 md:sticky md:top-0 md:right-auto md:left-0 md:h-screen md:translate-x-0 md:shadow-none"
+       :class="{ 'max-md:!translate-x-0': mobileOpen, 'md:w-[76px] md:px-3': rail }"
        aria-label="Navigasi utama">
     <div class="flex items-center justify-between gap-2" :class="rail && 'md:justify-center'">
         <a href="{{ route('home') }}" class="flex min-w-0 items-center gap-2.5 rounded-control" @click="$store.navGuard.intercept($event)">

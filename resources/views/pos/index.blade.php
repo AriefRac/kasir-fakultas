@@ -18,12 +18,12 @@
 
         <div class="mt-4 flex flex-wrap gap-2" role="group" aria-label="Filter showcase">
             <button type="button" @click="filter = 'all'" :aria-pressed="filter === 'all'"
-                    :class="filter === 'all' ? 'bg-primary text-white' : 'border border-line-chip bg-surface text-ink'"
-                    class="inline-flex h-11 items-center rounded-full px-5 text-[15px] font-bold">Semua</button>
+                    :class="filter === 'all' ? 'bg-primary text-white' : 'border border-line-chip bg-surface text-ink hover:border-primary-line hover:bg-primary-soft hover:text-primary'"
+                    class="inline-flex h-11 items-center rounded-full px-5 text-[15px] font-bold transition-colors duration-150">Semua</button>
             <template x-for="s in showcases" :key="s.id">
                 <button type="button" @click="filter = s.id" :aria-pressed="filter === s.id"
-                        :class="filter === s.id ? 'bg-primary text-white' : 'border border-line-chip bg-surface text-ink'"
-                        class="inline-flex h-11 items-center gap-2 rounded-full px-5 text-[15px] font-bold">
+                        :class="filter === s.id ? 'bg-primary text-white' : 'border border-line-chip bg-surface text-ink hover:border-primary-line hover:bg-primary-soft hover:text-primary'"
+                        class="inline-flex h-11 items-center gap-2 rounded-full px-5 text-[15px] font-bold transition-colors duration-150">
                     <x-icon name="snowflake" class="size-4" x-show="s.is_cold" />
                     <span x-text="s.name"></span>
                 </button>
@@ -40,7 +40,7 @@
 
         <div class="mt-6 grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(144px,1fr))] lg:gap-4 lg:[grid-template-columns:repeat(auto-fill,minmax(176px,1fr))]">
             <template x-for="product in filtered" :key="product.id">
-                <button type="button" @click="tap(product)" class="group flex flex-col overflow-hidden rounded-card border border-line bg-surface text-left transition-colors duration-150 hover:border-primary-line">
+                <button type="button" @click="tap(product)" class="group flex flex-col overflow-hidden rounded-card border border-line bg-surface text-left transition duration-150 hover:-translate-y-0.5 hover:border-primary hover:shadow-pop focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary active:translate-y-0 active:shadow-none">
                     <span class="flex aspect-[4/3] items-center justify-center bg-neutral-soft text-ink-3">
                         <x-icon name="image" class="size-8" />
                     </span>
@@ -61,7 +61,7 @@
                         <span class="text-caption" :class="totalStock(product) > 0 ? 'text-ink-3' : 'font-bold text-danger'" x-text="totalStock(product) > 0 ? 'Stok ' + totalStock(product) : 'Stok habis'"></span>
                         <span class="mt-auto flex items-center justify-between gap-2 pt-1">
                             <span class="text-[15px] font-extrabold lg:text-[17px]" x-text="priceRange(product)"></span>
-                            <span class="flex size-8 items-center justify-center rounded-control bg-primary text-white" aria-hidden="true"><x-icon name="plus" class="size-4" /></span>
+                            <span class="flex size-8 items-center justify-center rounded-control bg-primary text-white transition duration-150 group-hover:scale-110 group-hover:bg-primary-hover" aria-hidden="true"><x-icon name="plus" class="size-4" /></span>
                         </span>
                     </span>
                 </button>
@@ -98,11 +98,14 @@
                         </div>
                         <div class="mt-3 flex items-center justify-between">
                             <div class="flex items-center overflow-hidden rounded-control border border-line-chip">
-                                <button type="button" @click="decrement(line)" class="flex size-11 items-center justify-center text-ink" :aria-label="'Kurangi ' + line.product_name"><x-icon name="minus" class="size-4" /></button>
-                                <span class="w-12 text-center text-[16px] font-bold" x-text="line.qty" aria-live="polite"></span>
-                                <button type="button" @click="increment(line)" class="flex size-11 items-center justify-center text-ink" :aria-label="'Tambah ' + line.product_name"><x-icon name="plus" class="size-4" /></button>
+                                <button type="button" @click="decrement(line)" class="flex size-11 items-center justify-center text-ink transition-colors hover:bg-page active:bg-line" :aria-label="'Kurangi ' + line.product_name"><x-icon name="minus" class="size-4" /></button>
+                                <input type="number" inputmode="numeric" min="1" max="1000" :value="line.qty"
+                                       @change="setQty(line, $event.target.value, $event.target)" @keydown.enter.prevent="$event.target.blur()" @focus="$event.target.select()"
+                                       :aria-label="'Jumlah ' + line.product_name"
+                                       class="h-11 w-14 border-x border-line-chip bg-surface text-center text-[16px] font-bold [appearance:textfield] focus:bg-primary-soft focus:outline-none [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none">
+                                <button type="button" @click="increment(line)" class="flex size-11 items-center justify-center text-ink transition-colors hover:bg-page active:bg-line" :aria-label="'Tambah ' + line.product_name"><x-icon name="plus" class="size-4" /></button>
                             </div>
-                            <button type="button" @click="remove(line)" class="flex size-11 items-center justify-center rounded-control bg-danger-soft text-danger" :aria-label="'Hapus ' + line.product_name"><x-icon name="trash-2" class="size-[18px]" /></button>
+                            <button type="button" @click="remove(line)" class="flex size-11 items-center justify-center rounded-control bg-danger-soft text-danger transition-colors hover:bg-danger hover:text-white" :aria-label="'Hapus ' + line.product_name"><x-icon name="trash-2" class="size-[18px]" /></button>
                         </div>
                     </li>
                 </template>
@@ -120,9 +123,9 @@
                 <span class="text-[36px] leading-none font-extrabold" x-text="rupiah(cartTotal)"></span>
             </div>
             <div class="mt-4 flex gap-3">
-                <x-button variant="secondary" size="xl" type="button" @click="clear()" x-bind:disabled="cart.length === 0" class="disabled:cursor-not-allowed disabled:opacity-50">Kosongkan</x-button>
+                <x-button variant="danger" size="xl" type="button" @click="askClear()" x-bind:disabled="cart.length === 0" class="w-2/5 !px-3 text-[15px] disabled:cursor-not-allowed disabled:opacity-50 lg:w-auto lg:!px-6 lg:text-[17px]">Kosongkan</x-button>
                 <button type="button" @click="pay()" :aria-busy="busy"
-                        class="inline-flex h-[60px] flex-1 items-center justify-center gap-2 rounded-control bg-primary text-[17px] font-bold text-white hover:bg-primary-hover">
+                        class="inline-flex h-14 flex-1 items-center justify-center gap-2 rounded-control bg-primary text-[17px] font-bold text-white shadow-soft transition-colors duration-150 hover:bg-primary-hover active:bg-brand-700">
                     <x-icon name="qr-code" class="size-5" /> Bayar
                 </button>
             </div>
@@ -239,6 +242,15 @@
             </template>
         </div>
     </div>
+
+    {{-- Konfirmasi kosongkan keranjang (belum ada transaksi tersimpan) --}}
+    <x-modal title="Kosongkan keranjang?" tone="danger" show="clearOpen">
+        <span x-text="cartCount + ' barang senilai ' + rupiah(cartTotal)"></span> akan dihapus dari keranjang. Belum ada transaksi yang tersimpan, jadi tidak tercatat di audit log.
+        <x-slot:footer>
+            <x-button variant="secondary" type="button" @click="clearOpen = false">Kembali</x-button>
+            <x-button variant="danger-solid" type="button" icon="trash-2" @click="clear()">Kosongkan</x-button>
+        </x-slot:footer>
+    </x-modal>
 
     {{-- Modal batalkan (jenis 3: bahaya + alasan wajib) --}}
     <div x-show="cancelOpen" x-cloak class="fixed inset-0 z-[66] flex items-center justify-center bg-overlay p-4" role="dialog" aria-modal="true" aria-labelledby="cancel-title">

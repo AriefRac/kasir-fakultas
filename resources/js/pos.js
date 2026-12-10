@@ -22,6 +22,7 @@ export default (config) => ({
     fieldErrors: {},
     busy: false,
     cancelOpen: false,
+    clearOpen: false,
     cancelReason: '',
     notice: config.notice || '',
     invalidField: null,
@@ -137,13 +138,38 @@ export default (config) => ({
         }
     },
 
+    /** Jumlah diketik langsung: dibulatkan, minimal 1, maksimal 1000 (batas server) dan stok. */
+    setQty(line, value, input = null) {
+        this.errors = [];
+        let qty = Math.floor(Number(value));
+        if (!Number.isFinite(qty) || qty < 1) {
+            qty = 1;
+        }
+        qty = Math.min(qty, 1000);
+        if (!this.allowNegative && qty > line.stock) {
+            this.errors = [`Stok ${line.product_name} di ${line.showcase_name} tinggal ${line.stock}.`];
+            qty = Math.max(1, line.stock);
+        }
+        line.qty = qty;
+        if (input) {
+            input.value = qty;
+        }
+    },
+
     remove(line) {
         this.cart = this.cart.filter((l) => l !== line);
+    },
+
+    askClear() {
+        if (this.cart.length > 0) {
+            this.clearOpen = true;
+        }
     },
 
     clear() {
         this.cart = [];
         this.errors = [];
+        this.clearOpen = false;
     },
 
     get cartTotal() {
