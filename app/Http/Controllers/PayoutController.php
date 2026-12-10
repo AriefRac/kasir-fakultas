@@ -29,7 +29,7 @@ class PayoutController extends Controller
     public function index(): View
     {
         Gate::authorize('view-finance');
-        $periods = PayoutPeriod::query()->with('managerPayout')->withSum('supplierPayouts as supplier_total', 'payable')->latest('ends_at')->paginate(20);
+        $periods = PayoutPeriod::query()->with('managerPayout')->withSum('supplierPayouts as supplier_total', 'net')->latest('ends_at')->paginate(20);
         $cutoff = $this->payouts->latestCutoff();
 
         return view('payouts.index', [
@@ -141,7 +141,7 @@ class PayoutController extends Controller
             'note' => ['nullable', 'string', 'max:500'],
         ], ['proof.required' => 'Unggah bukti transfer.'], ['paid_at' => 'tanggal transfer', 'transfer_fee' => 'biaya transfer']);
 
-        if ($payout->payable <= 0) {
+        if ($payout->net <= 0) {
             throw ValidationException::withMessages(['payout' => 'Penerima ini tidak punya nominal untuk ditransfer.']);
         }
 

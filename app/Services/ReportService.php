@@ -223,10 +223,8 @@ class ReportService
             'gross' => $p->gross,
             'deductions' => -$p->deductions,
             'adjustments' => $p->adjustments,
-            'carried_in' => $p->carried_in,
-            'amount' => $p->recipient_type === RecipientType::Manager ? $p->net : $p->payable,
-            'carried_out' => $p->carried_out,
-            'status' => $p->recipient_type === RecipientType::Manager ? 'Dana usaha' : ($p->payable > 0 ? $p->status->label() : 'Rp0'),
+            'amount' => $p->net,
+            'status' => $p->recipient_type === RecipientType::Manager ? 'Dana usaha' : ($p->net > 0 ? $p->status->label() : 'Rp0'),
             'paid_at' => $p->paid_at,
         ])->values()->all();
 
@@ -235,9 +233,9 @@ class ReportService
             'items' => [
                 'QRIS masuk (bersih)' => rupiah($s['qris_in'] ?? 0),
                 'Dana tersedia' => rupiah($s['left'] ?? 0),
-                'Supplier + pengelola + saldo terbawa' => rupiah($s['right'] ?? 0),
+                'Diterima supplier + pengelola' => rupiah($s['right'] ?? 0),
                 'Status' => ($s['balanced'] ?? false) ? 'Seimbang' : 'TIDAK SEIMBANG',
-                'Markup bersih / biaya showcase bersih' => rupiah($s['markup_net'] ?? 0).' / '.rupiah($s['cold_net'] ?? 0),
+                'Komisi / biaya dingin' => rupiah($s['commission'] ?? 0).' / '.rupiah($s['cold_fee'] ?? 0),
                 'Transaksi masuk / ditahan' => ($s['transactions'] ?? 0).' / '.($s['held'] ?? 0),
                 'TANPA_DANA / ditandai LAP-08' => ($s['unfunded_count'] ?? 0).' / '.($s['flagged'] ?? 0),
             ],
@@ -252,12 +250,12 @@ class ReportService
         return $this->report('LAP-03', [
             'columns' => [
                 'type' => ['Jenis', 'text'], 'name' => ['Penerima', 'text'], 'bank' => ['Rekening', 'text'], 'bank_changed' => ['Rek. berubah', 'bool'],
-                'gross' => ['Hak/kotor', 'money'], 'deductions' => ['Potongan', 'money'], 'adjustments' => ['Penyesuaian', 'money'],
-                'carried_in' => ['Saldo masuk', 'money'], 'amount' => ['Diterima', 'money'], 'carried_out' => ['Saldo terbawa', 'money'],
+                'gross' => ['Kotor', 'money'], 'deductions' => ['Potongan', 'money'], 'adjustments' => ['Penyesuaian', 'money'],
+                'amount' => ['Diterima', 'money'],
                 'status' => ['Status', 'text'], 'paid_at' => ['Tgl bayar', 'datetime'],
             ],
             'rows' => $rows,
-            'totals' => ['type' => 'Total supplier', 'amount' => (int) $period->payouts->where('recipient_type', RecipientType::Supplier)->sum('payable')],
+            'totals' => ['type' => 'Total supplier', 'amount' => (int) $period->payouts->where('recipient_type', RecipientType::Supplier)->sum('net')],
             'meta' => $this->periodMeta($period),
             'sections' => $sections,
             'filterLabel' => $period->code,
@@ -284,7 +282,7 @@ class ReportService
             throw ValidationException::withMessages(['supplier' => 'Supplier ini tidak punya pencairan di periode '.$period->code.'.']);
         }
 
-        $itemIds = $payout->lines->where('source', PayoutLineSource::PurchasePrice)->pluck('reference_id');
+        $itemIds = $payout->lines->where('source', PayoutLineSource::BaseSales)->pluck('reference_id');
         $items = TransactionItem::query()->whereIn('id', $itemIds)->get();
         $rows = $items->groupBy(fn ($i) => $i->product_name.'|'.$i->showcase_name.'|'.$i->supplier_net_unit)->map(fn ($group) => [
             'product' => $group->first()->product_name,
@@ -294,7 +292,7 @@ class ReportService
             'amount' => $group->sum(fn ($i) => $i->supplier_net_unit * $i->qty),
         ])->sortBy('product')->values()->all();
 
-        foreach ($payout->lines->whereNotIn('source', [PayoutLineSource::PurchasePrice]) as $line) {
+        foreach ($payout->lines->whereNotIn('source', [PayoutLineSource::BaseSales, PayoutLineSource::Commission]) as $line) {
             $rows[] = ['product' => $line->source->label(), 'showcase' => $line->description, 'qty' => null, 'purchase_price' => null, 'amount' => $line->amount];
         }
 
@@ -303,21 +301,20 @@ class ReportService
         return $this->report('LAP-04', [
             'columns' => ['product' => ['Produk / rincian', 'text'], 'showcase' => ['Showcase / keterangan', 'text'], 'qty' => ['Qty terjual', 'int'], 'purchase_price' => ['Hak supplier/unit', 'money'], 'amount' => ['Jumlah', 'money']],
             'rows' => $rows,
-            'totals' => ['product' => 'Diterima', 'amount' => $payout->payable],
+            'totals' => ['product' => 'Diterima', 'amount' => $payout->net],
             'meta' => $this->periodMeta($period) + [
                 'Supplier' => $supplier->code.' · '.$supplier->name,
                 'Rekening' => $bank,
-                'Status transfer' => $payout->payable > 0 ? $payout->status->label().($payout->paid_at ? ', '.wib_datetime($payout->paid_at) : '') : 'Tidak ada transfer',
+                'Status transfer' => $payout->net > 0 ? $payout->status->label().($payout->paid_at ? ', '.wib_datetime($payout->paid_at) : '') : 'Tidak ada transfer',
             ],
             'sections' => [[
                 'title' => 'Ringkasan',
                 'items' => [
-                    'Hak supplier' => rupiah($payout->gross),
-                    'Potongan' => rupiah(-$payout->deductions),
+                    'Kotor (penjualan dasar + ganti rugi)' => rupiah($payout->gross),
+                    'Potongan komisi' => rupiah(-$payout->deductions),
                     'Penyesuaian' => rupiah($payout->adjustments),
-                    'Saldo terbawa masuk' => rupiah($payout->carried_in),
-                    'Diterima' => rupiah($payout->payable),
-                ] + ($payout->carried_out < 0 ? ['Saldo terbawa ke periode berikutnya' => rupiah($payout->carried_out)] : []),
+                    'Diterima' => rupiah($payout->net),
+                ],
             ]],
             'filterLabel' => $supplier->code,
             'date' => $period->pay_date,
