@@ -23,7 +23,6 @@
 
     $yearTotal = (int) $months->sum('total');
     $yearTotalText = rupiah($yearTotal);
-    $splitAt = strrpos($yearTotalText, '.');
     $current = $months->last();
 
     $salesTotal = max(1, (int) $showcaseSales->sum('amount'));
@@ -74,27 +73,21 @@
 
     <div class="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         {{-- Tren omzet 12 bulan: bar chart HTML/CSS --}}
-        <x-card title="Omzet 12 bulan terakhir">
+        <x-card title="Omzet 12 bulan terakhir" x-data="{ selected: {{ $months->count() - 1 }} }">
             <x-slot:actions>
                 <ul class="flex items-center gap-4 text-[13px] text-ink-2" aria-label="Keterangan grafik">
-                    <li class="flex items-center gap-1.5"><span class="size-2.5 rounded-full bg-primary" aria-hidden="true"></span> Bulan ini</li>
+                    <li class="flex items-center gap-1.5"><span class="size-2.5 rounded-full bg-primary" aria-hidden="true"></span> Dipilih</li>
                     <li class="flex items-center gap-1.5"><span class="size-2.5 rounded-full bg-line-chip" aria-hidden="true"></span> Bulan lain</li>
                 </ul>
             </x-slot:actions>
 
-            <p class="-mt-2 text-[40px] leading-none font-bold tracking-[-0.03em] sm:text-[48px]">
-                @if ($splitAt !== false)
-                    {{ substr($yearTotalText, 0, $splitAt) }}<span class="text-[0.6em] text-ink-3">{{ substr($yearTotalText, $splitAt) }}</span>
-                @else
-                    {{ $yearTotalText }}
-                @endif
-            </p>
+            <p class="-mt-2 text-[40px] leading-none font-bold tracking-[-0.03em] tabular-nums sm:text-[48px]">{{ $yearTotalText }}</p>
             <p class="mt-1 text-caption text-ink-3">Total omzet {{ $monthNames[$months->first()['month']->month - 1] }} {{ $months->first()['month']->year }} – {{ $monthNames[$current['month']->month - 1] }} {{ $current['month']->year }}</p>
 
-            <div class="relative mt-8 h-64" aria-hidden="true">
+            <div class="relative mt-8 h-64">
                 {{-- Gridline putus-putus + label sumbu Y --}}
                 @foreach ($ticks as $i => $tick)
-                    <div class="absolute inset-x-0 flex items-center gap-3" style="top: {{ $i * 25 }}%">
+                    <div class="absolute inset-x-0 flex items-center gap-3" aria-hidden="true" style="top: {{ $i * 25 }}%">
                         <span class="w-14 shrink-0 -translate-y-1/2 text-right text-[12px] whitespace-nowrap text-ink-3">{{ $compactRupiah($tick) }}</span>
                         <span class="-translate-y-1/2 flex-1 border-t border-dashed border-line-chip"></span>
                     </div>
@@ -104,23 +97,36 @@
                 <div class="absolute inset-y-0 right-0 left-17 flex items-end justify-between gap-1 sm:gap-2.5">
                     @foreach ($months as $row)
                         @php
+                            $index = $loop->index;
                             $isCurrent = $loop->last;
                             $height = $row['total'] > 0 ? max(4, $row['total'] / $axisMax * 100) : 2;
+                            $monthLabel = $monthNames[$row['month']->month - 1].' '.$row['month']->year;
                         @endphp
-                        <div class="relative flex h-full min-w-0 flex-1 items-end justify-center">
-                            @if ($isCurrent)
-                                <span class="absolute left-1/2 z-10 -translate-x-1/2 -translate-y-full rounded-lg bg-primary px-2 py-1 text-[12px] font-semibold whitespace-nowrap text-white shadow-soft max-sm:right-0 max-sm:left-auto max-sm:translate-x-0"
-                                      style="bottom: calc({{ $height }}% + 10px)">
-                                    {{ rupiah($row['total']) }}
-                                    <span class="absolute top-full left-1/2 -ml-1 border-x-4 border-t-4 border-x-transparent border-t-primary max-sm:right-3 max-sm:left-auto"></span>
-                                </span>
-                            @endif
-                            <span @class([
-                                'block w-full max-w-11 rounded-[10px]',
-                                'bg-primary' => $isCurrent,
-                                'bg-neutral-soft bg-stripes' => ! $isCurrent,
-                            ]) style="height: {{ $height }}%"></span>
-                        </div>
+                        <button type="button"
+                                class="group relative flex h-full min-w-0 flex-1 cursor-pointer items-end justify-center rounded-[10px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                                @click="selected = {{ $index }}"
+                                :aria-pressed="(selected === {{ $index }}).toString()"
+                                aria-label="{{ $monthLabel }}: {{ rupiah($row['total']) }}">
+                            <span x-show="selected === {{ $index }}" @if (! $isCurrent) x-cloak @endif
+                                  @class([
+                                      'pointer-events-none absolute z-10 -translate-y-full rounded-lg bg-primary px-2 py-1 text-[12px] font-semibold whitespace-nowrap text-white shadow-soft',
+                                      'left-1/2 -translate-x-1/2' => $index > 1 && $index < $months->count() - 2,
+                                      'left-0' => $index <= 1,
+                                      'right-0' => $index >= $months->count() - 2,
+                                  ])
+                                  style="bottom: calc({{ $height }}% + 10px)">
+                                {{ $monthLabel }} · {{ rupiah($row['total']) }}
+                                <span @class([
+                                    'absolute top-full -ml-1 border-x-4 border-t-4 border-x-transparent border-t-primary',
+                                    'left-1/2' => $index > 1 && $index < $months->count() - 2,
+                                    'left-4' => $index <= 1,
+                                    'right-3' => $index >= $months->count() - 2,
+                                ])></span>
+                            </span>
+                            <span class="block w-full max-w-11 rounded-[10px] transition-colors"
+                                  :class="selected === {{ $index }} ? 'bg-primary' : 'bg-neutral-soft bg-stripes group-hover:bg-primary-line'"
+                                  style="height: {{ $height }}%"></span>
+                        </button>
                     @endforeach
                 </div>
             </div>
@@ -128,10 +134,8 @@
                 @foreach ($months as $row)
                     <span @class([
                         'min-w-0 flex-1 text-center text-[12px]',
-                        'font-semibold text-ink' => $loop->last,
-                        'text-ink-3' => ! $loop->last,
                         'max-sm:invisible' => ($loop->remaining % 2) === 1,
-                    ])>{{ $monthNames[$row['month']->month - 1] }}</span>
+                    ]) :class="selected === {{ $loop->index }} ? 'font-semibold text-ink' : 'text-ink-3'">{{ $monthNames[$row['month']->month - 1] }}</span>
                 @endforeach
             </div>
 
@@ -172,7 +176,6 @@
                             <span class="truncate text-[14px] text-ink-2" title="{{ $row->showcase_name }}">{{ $row->showcase_name }}</span>
                             <span class="relative flex h-6 items-center rounded-full bg-neutral-soft" role="img" aria-label="{{ $row->showcase_name }}: {{ $share }}% dari omzet, {{ rupiah($row->amount) }}">
                                 <span class="bg-stripes-light h-full rounded-full bg-linear-to-r from-brand-300 to-primary" style="width: {{ max(2, $share) }}%"></span>
-                                <span class="-ml-1 h-8 w-1 shrink-0 rounded-full bg-primary" aria-hidden="true"></span>
                             </span>
                             <span class="text-right text-[13px] font-semibold text-ink-2">{{ $share }}%</span>
                         </li>
