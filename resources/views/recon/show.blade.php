@@ -93,7 +93,7 @@
             <x-card title="Mutasi tanpa transaksi" subtitle="Dana masuk yang tidak cocok dengan transaksi mana pun: tidak dicairkan dan bukan pendapatan pengelola.">
                 @forelse ($mutations as $mutation)
                     <div class="flex flex-wrap items-center justify-between gap-2 border-b border-line py-2 text-[15px] last:border-0">
-                        <span><b>{{ rupiah($mutation->amount) }}</b> {{ $mutation->occurred_at ? '· '.wib_time($mutation->occurred_at) : '' }} {{ $mutation->reference_number ? '· ref '.$mutation->reference_number : '' }} <span class="text-ink-3">{{ $mutation->note }}</span>@if ($mutation->auditLog) <span class="text-caption text-ink-3">· merujuk log pembatalan #{{ $mutation->auditLog->id }}</span>@endif</span>
+                        <span><b>{{ rupiah($mutation->amount) }}</b> {{ $mutation->occurred_at ? '· '.wib_time($mutation->occurred_at) : '' }} {{ $mutation->merchant_ref ? '· ref '.$mutation->merchant_ref : '' }} <span class="text-ink-3">{{ $mutation->note }}</span>@if ($mutation->auditLog) <span class="text-caption text-ink-3">· merujuk log pembatalan #{{ $mutation->auditLog->id }}</span>@endif</span>
                         <x-status :value="$mutation->status" />
                     </div>
                 @empty
@@ -105,7 +105,7 @@
                         @csrf
                         <x-input name="amount" label="Nominal" money required />
                         <x-input name="time" type="time" label="Jam (opsional)" />
-                        <x-input name="reference_number" label="No. referensi (opsional)" />
+                        <x-input name="merchant_ref" label="ID transaksi merchant (opsional)" />
                         <x-select name="audit_log_id" label="Cocok dengan log pembatalan?" :options="$cancellations->mapWithKeys(fn ($log) => [$log->id => '#'.$log->id.' · '.wib_time($log->created_at).' · '.rupiah($log->after['total'] ?? 0).' · '.($log->user?->name ?? '-')])" placeholder="Tidak ada" />
                         <x-input name="note" label="Catatan" class="sm:col-span-2" />
                         <div class="sm:col-span-2"><x-button variant="soft" icon="plus">Catat mutasi tanpa transaksi</x-button></div>

@@ -356,7 +356,7 @@ class ReportService
 
         foreach (BankMutation::query()->whereNull('payment_id')->whereDate('date', '>=', $from)->whereDate('date', '<=', $to)->get() as $m) {
             $rows[] = [
-                'time' => $m->occurred_at ?? $m->date, 'number' => '-', 'cashier' => '-', 'amount' => null, 'reference' => $m->reference_number,
+                'time' => $m->occurred_at ?? $m->date, 'number' => '-', 'cashier' => '-', 'amount' => null, 'reference' => $m->merchant_ref,
                 'status' => $m->status === MutationStatus::Unidentified ? 'Mutasi tanpa transaksi (belum teridentifikasi)' : $m->status->label(),
                 'mutation' => $m->amount, 'difference' => $m->amount, 'flags' => (string) $m->note,
             ];
@@ -459,7 +459,8 @@ class ReportService
     }
 
     /**
-     * Nilai sel untuk CSV (PRD 7.3): angka polos, tanggal ISO.
+     * Nilai sel untuk CSV (PRD 7.3): angka polos, tanggal ISO. Teks berawalan `=`, `+`, `-`, `@`
+     * (mis. dari CSV GoPay yang diimpor) diberi prefix `'` agar tidak dieksekusi sebagai formula (design §12 no. 3).
      */
     public static function csvValue(mixed $value, string $type): string
     {
@@ -467,6 +468,7 @@ class ReportService
             $value === null => '',
             $type === 'bool' => $value ? 'ya' : 'tidak',
             $value instanceof \DateTimeInterface => $type === 'date' ? $value->format('Y-m-d') : $value->format('Y-m-d H:i:s'),
+            $type === 'text' && preg_match('/^[=+\-@\t\r]./s', (string) $value) === 1 => "'".$value,
             default => (string) $value,
         };
     }

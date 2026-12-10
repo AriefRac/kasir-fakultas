@@ -9,7 +9,9 @@ use App\Models\AuditLog;
 use App\Models\BankMutation;
 use App\Models\Payment;
 use App\Models\ReconciliationDay;
+use App\Models\ReconImport;
 use App\Models\Transaction;
+use App\Services\CsvMutationImporter;
 use App\Services\ReconciliationService;
 use App\Support\Money;
 use Illuminate\Http\RedirectResponse;
@@ -20,13 +22,13 @@ use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 /**
- * Rekonsiliasi QRIS harian (SCR-19, FR-REK-01, 04–08).
+ * Rekonsiliasi QRIS harian (SCR-19, FR-REK-01, 02, 04–08).
  */
 class ReconciliationController extends Controller
 {
     public function __construct(private ReconciliationService $recon) {}
 
-    public function index(Request $request): View
+    public function index(Request $request, CsvMutationImporter $importer): View
     {
         Gate::authorize('view-finance');
 
@@ -64,6 +66,58 @@ class ReconciliationController extends Controller
             'to' => $to,
             'unidentified' => BankMutation::query()->with('auditLog')->where('status', MutationStatus::Unidentified)->latest('date')->get(),
             'held' => Transaction::query()->whereNull('payout_period_id')->whereHas('payments', fn ($q) => $q->where('recon_status', '!=', ReconStatus::Matched))->count(),
+            'csvMapping' => $importer->currentMapping(),
+            'imports' => ReconImport::query()->with('importer')->latest('id')->limit(5)->get(),
+        ]);
+    }
+
+    /**
+     * Unggah CSV GoPay Merchant + pemetaan kolom (FR-REK-02, design §8.1, §12 no. 3).
+     */
+    public function import(Request $request, CsvMutationImporter $importer): RedirectResponse
+    {
+        Gate::authorize('reconcile');
+        $data = $request->validate([
+            'file' => ['required', 'file', 'max:2048', 'mimes:csv,txt', 'extensions:csv,txt'],
+            'mapping' => ['required', 'array'],
+            'mapping.occurred_at' => ['required', 'string', 'max:100'],
+            'mapping.amount' => ['required', 'string', 'max:100'],
+            'mapping.status' => ['required', 'string', 'max:100'],
+            'mapping.success_value' => ['required', 'string', 'max:100'],
+            'mapping.merchant_ref' => ['nullable', 'string', 'max:100'],
+            'mapping.mdr_fee' => ['nullable', 'string', 'max:100'],
+            'mapping.datetime_format' => ['required', 'string', 'max:50'],
+        ], [], [
+            'file' => 'file CSV',
+            'mapping.occurred_at' => 'kolom waktu',
+            'mapping.amount' => 'kolom nominal',
+            'mapping.status' => 'kolom status',
+            'mapping.success_value' => 'nilai status sukses',
+            'mapping.merchant_ref' => 'kolom ID transaksi',
+            'mapping.mdr_fee' => 'kolom biaya MDR',
+            'mapping.datetime_format' => 'format waktu',
+        ]);
+
+        $import = $importer->import($request->file('file'), $data['mapping'], $request->user());
+
+        return redirect()->route('recon.imports.show', $import)
+            ->with('status', $import->rows_new.' mutasi baru diimpor, '.$import->rows_duplicate.' duplikat, '.$import->rows_skipped.' baris dilewati.');
+    }
+
+    public function showImport(ReconImport $import): View
+    {
+        Gate::authorize('view-finance');
+        $import->load('importer');
+        $mutations = $import->mutations()->orderBy('occurred_at')->get();
+        $dates = $mutations->map(fn (BankMutation $mutation): string => $mutation->date->toDateString())->unique()->values()->all();
+
+        return view('recon.import-show', [
+            'import' => $import,
+            'mutations' => $mutations,
+            'closedDates' => $dates === [] ? collect() : ReconciliationDay::query()->where('status', ReconDayStatus::Closed)
+                ->whereDate('date', '>=', min($dates))->whereDate('date', '<=', max($dates))->orderBy('date')->get()
+                ->map(fn (ReconciliationDay $day): string => $day->date->toDateString())->toBase()
+                ->filter(fn (string $date): bool => in_array($date, $dates, true))->values(),
         ]);
     }
 
@@ -132,14 +186,14 @@ class ReconciliationController extends Controller
         $data = $request->validate([
             'amount' => ['required'],
             'time' => ['nullable', 'date_format:H:i'],
-            'reference_number' => ['nullable', 'string', 'max:40'],
+            'merchant_ref' => ['nullable', 'string', 'max:64'],
             'note' => ['nullable', 'string', 'max:500'],
             'audit_log_id' => ['nullable', 'integer'],
         ], [], ['amount' => 'nominal']);
         $amount = Money::parse($data['amount']);
         abort_if($amount === null || $amount < 1, 422, 'Nominal tidak valid.');
 
-        $this->recon->addUnidentified($this->recon->day($date), $amount, $data['time'] ?? null, $data['reference_number'] ?? null, $data['note'] ?? null, $data['audit_log_id'] ?? null, $request->user());
+        $this->recon->addUnidentified($this->recon->day($date), $amount, $data['time'] ?? null, $data['merchant_ref'] ?? null, $data['note'] ?? null, $data['audit_log_id'] ?? null, $request->user());
 
         return back()->with('status', 'Mutasi tanpa transaksi dicatat sebagai dana belum teridentifikasi.');
     }

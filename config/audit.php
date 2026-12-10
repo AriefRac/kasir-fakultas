@@ -44,6 +44,7 @@ return [
         'payment.confirmed' => 'Pembayaran dikonfirmasi',
         'pos.cancelled' => 'Transaksi dibatalkan setelah Bayar',
         'overpayment.returned' => 'Kelebihan bayar dikembalikan',
+        'recon.imported' => 'CSV mutasi GoPay diimpor',
         'recon.merchant_total' => 'Total merchant diisi',
         'recon.payment_matched' => 'Pembayaran dicocokkan',
         'recon.payment_no_mutation' => 'Transaksi tanpa mutasi',
