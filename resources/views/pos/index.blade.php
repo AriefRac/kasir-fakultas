@@ -1,8 +1,8 @@
 <x-layouts.app title="Kasir" :bleed="true">
-<div x-data="pos(@js($config))" class="flex min-h-[calc(100dvh-7rem)] flex-col overflow-clip rounded-card bg-surface shadow-soft lg:h-full lg:min-h-0 lg:flex-row">
+<div x-data="pos(@js($config))" class="flex min-h-[calc(100dvh-7rem)] flex-col overflow-clip rounded-card bg-surface shadow-soft md:h-full md:min-h-0 md:flex-row">
 
     {{-- Grid produk --}}
-    <section class="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain px-4 py-6 sm:px-6 lg:px-8" aria-labelledby="pos-title">
+    <section class="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain px-4 py-6 sm:px-6 md:px-5 lg:px-8" aria-labelledby="pos-title">
         <div class="flex flex-wrap items-end justify-between gap-4">
             <div>
                 <h1 id="pos-title" class="text-[30px] font-extrabold tracking-[-0.01em]">Kasir</h1>
@@ -38,7 +38,7 @@
             </div>
         </template>
 
-        <div class="mt-6 grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(176px,1fr))]">
+        <div class="mt-6 grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(144px,1fr))] lg:gap-4 lg:[grid-template-columns:repeat(auto-fill,minmax(176px,1fr))]">
             <template x-for="product in filtered" :key="product.id">
                 <button type="button" @click="tap(product)" class="group flex flex-col overflow-hidden rounded-card border border-line bg-surface text-left transition-colors duration-150 hover:border-primary-line">
                     <span class="flex aspect-[4/3] items-center justify-center bg-neutral-soft text-ink-3">
@@ -60,7 +60,7 @@
                         </template>
                         <span class="text-caption" :class="totalStock(product) > 0 ? 'text-ink-3' : 'font-bold text-danger'" x-text="totalStock(product) > 0 ? 'Stok ' + totalStock(product) : 'Stok habis'"></span>
                         <span class="mt-auto flex items-center justify-between gap-2 pt-1">
-                            <span class="text-[17px] font-extrabold" x-text="priceRange(product)"></span>
+                            <span class="text-[15px] font-extrabold lg:text-[17px]" x-text="priceRange(product)"></span>
                             <span class="flex size-8 items-center justify-center rounded-control bg-primary text-white" aria-hidden="true"><x-icon name="plus" class="size-4" /></span>
                         </span>
                     </span>
@@ -73,13 +73,13 @@
     </section>
 
     {{-- Panel keranjang --}}
-    <aside class="flex w-full shrink-0 flex-col border-t border-line bg-surface lg:min-h-0 lg:w-[400px] lg:border-t-0 lg:border-l" aria-labelledby="cart-title">
-        <div class="border-b border-line px-6 py-5">
+    <aside class="flex w-full shrink-0 flex-col border-t border-line bg-surface md:min-h-0 md:w-[300px] md:border-t-0 md:border-l lg:w-[400px]" aria-labelledby="cart-title">
+        <div class="border-b border-line px-6 py-5 md:px-4 lg:px-6">
             <h2 id="cart-title" class="text-[20px] font-extrabold">Keranjang</h2>
             <p class="text-caption text-ink-3">Transaksi berjalan · disimpan setelah pembayaran diterima</p>
         </div>
 
-        <div class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-6">
+        <div class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 md:px-4 lg:px-6">
             <template x-if="cart.length === 0">
                 <x-empty icon="shopping-cart" title="Keranjang kosong">Ketuk barang di kiri untuk menambahkan.</x-empty>
             </template>
@@ -109,7 +109,7 @@
             </ul>
         </div>
 
-        <div class="border-t border-line px-6 py-5">
+        <div class="border-t border-line px-6 py-5 md:px-4 lg:px-6">
             <template x-if="errors.length && !checkout">
                 <div class="mb-3 rounded-control border border-danger-line bg-danger-tint px-3 py-2 text-[15px] text-danger" role="alert">
                     <template x-for="e in errors"><p x-text="e"></p></template>
