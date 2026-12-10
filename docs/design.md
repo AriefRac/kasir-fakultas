@@ -1083,8 +1083,9 @@ Kolom `id` (bigint auto increment PK), `created_at`, dan `updated_at` ada di sem
 | original_name | string | | nama file asli |
 | file_path | string | | disk privat |
 | mapping | json | | pemetaan kolom yang dipakai |
-| date_from, date_to | date | | rentang waktu baris CSV |
+| date_from, date_to | date | ✔ | rentang waktu baris CSV; null jika tidak ada baris sukses |
 | rows_total, rows_new, rows_duplicate, rows_skipped | uint | | rows_skipped = baris status gagal/tidak valid |
+| skip_reasons | json | ✔ | nomor baris dan alasan baris dilewati (§8.1: baris gagal dicatat di ringkasan) |
 | matched_count, review_count, unidentified_count | uint | | hasil `autoMatch` |
 | imported_by | FK wajib | | |
 

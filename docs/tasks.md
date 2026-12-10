@@ -109,7 +109,7 @@ Task 8 tidak bergantung pada task lain selain 0, jadi bisa dikerjakan kapan saja
 
 ## Fase 4 — Rekonsiliasi lewat CSV
 
-- [ ] **8. ⚑ Algoritma pencocokan sebagai fungsi murni** (FR-REK-03 v2.1; design §8.2, TD-2)
+- [x] **8. ⚑ Algoritma pencocokan sebagai fungsi murni** (FR-REK-03 v2.1; design §8.2, TD-2)
   - tes: baru `tests/Unit/MutationMatcherTest.php` (input: daftar pembayaran & mutasi berisi id, nominal, waktu; output: pasangan, id `needs_review`, sisa):
     - klaster seimbang (10.01, 10.03 vs 10.02, 10.04) → dipasangkan urut waktu;
     - klaster tidak seimbang (2 pembayaran vs 1 mutasi) → ketiganya `needs_review`;
@@ -120,7 +120,7 @@ Task 8 tidak bergantung pada task lain selain 0, jadi bisa dikerjakan kapan saja
     - masukan kosong.
   - kode: baru `app/Services/MutationMatcher.php` (`php artisan make:class`). Perbarui `design.md` §2.2/§8.2: matcher dipisah dari `ReconciliationService` agar bisa diuji tanpa database.
 
-- [ ] **9. Importer CSV GoPay Merchant** (FR-REK-02; design §2.1 `CsvMutationImporter`, §7.3 `recon_imports`, `bank_mutations`, §8.1, §12 no. 3, TD-1)
+- [x] **9. Importer CSV GoPay Merchant** (FR-REK-02; design §2.1 `CsvMutationImporter`, §7.3 `recon_imports`, `bank_mutations`, §8.1, §12 no. 3, TD-1)
   - tes: baru `tests/Feature/CsvImportTest.php` dengan fixture sintetis `tests/Fixtures/gopay-sample.csv` (**bukan format asli**, menunggu Q1):
     - pemetaan kolom diterapkan (waktu WIB, nominal, status sukses);
     - baris berstatus gagal → `rows_skipped`;
@@ -147,7 +147,7 @@ Task 8 tidak bergantung pada task lain selain 0, jadi bisa dikerjakan kapan saja
 
 ## Fase 5 — Pencairan
 
-- [ ] **11. ⚑ Perhitungan pencairan v2.0 tanpa saldo terbawa** (FR-PCR-02, 04, 05, 06; FR-REK-05, 07; PRD 5.2, 5.4; design §4.6, §6.3, §7.3 `payouts`, §7.4 `PayoutLineSource`, §7.6)
+- [x] **11. ⚑ Perhitungan pencairan v2.0 tanpa saldo terbawa** (FR-PCR-02, 04, 05, 06; FR-REK-05, 07; PRD 5.2, 5.4; design §4.6, §6.3, §7.3 `payouts`, §7.4 `PayoutLineSource`, §7.6)
   - tes: ubah `tests/Feature/PayoutTest.php`:
     - data contoh PRD 5.4 → net A 595.000, B 272.000, C 425.000, pengelola 253.000 (komisi 228.000 + dingin 25.000), QRIS masuk 1.545.000, invarian seimbang;
     - transaksi yang pembayarannya belum `matched` ditahan dan masuk periode saat cocok;
@@ -158,7 +158,7 @@ Task 8 tidak bergantung pada task lain selain 0, jadi bisa dikerjakan kapan saja
     - transfer dicatat → `completed` saat semua supplier > 0 dibayar; `partially_paid` jika sebagian.
   - kode: migrasi `000006` (hapus `payouts.carried_in`, `carried_out`, `payable`), `app/Enums/PayoutLineSource.php` (`base_sales`, `commission`, `cold_fee`, `unfunded`, `stock_loss`, `adjustment`, `mdr`), `app/Models/Payout.php`, `app/Services/PayoutService.php` (`generate`, `recalculate`, invarian; hapus `carriedBalances`), `PayoutController`, view `payouts/show`.
 
-- [ ] **12. Tolak penyesuaian yang membuat nilai diterima < 0** (FR-PCR-03, FR-PCR-07; design §12 no. 5)
+- [x] **12. Tolak penyesuaian yang membuat nilai diterima < 0** (FR-PCR-03, FR-PCR-07; design §12 no. 5)
   - tes: `tests/Feature/PayoutTest.php`: penyesuaian negatif yang membuat net supplier < 0 → 422 dan tidak tersimpan; tepat 0 diterima; penyesuaian tetap ada setelah hitung ulang; diimbangi di baris pengelola (D12); pengecekan ulang saat `submit`.
   - kode: `app/Services/PayoutService.php` (`addAdjustment`, `recalculate`, `submit`), `PayoutController`.
 
