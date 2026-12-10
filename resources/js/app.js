@@ -53,6 +53,10 @@ Alpine.data('sidebar', () => ({
             }
         });
     },
+    /** Sidebar tampil sebagai kolom ikon. */
+    get rail() {
+        return this.collapsed;
+    },
     matchesMenu(label) {
         const query = this.menuQuery.trim().toLowerCase();
         return query === '' || label.toLowerCase().includes(query);

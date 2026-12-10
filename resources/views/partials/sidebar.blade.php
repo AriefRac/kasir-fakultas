@@ -90,4 +90,34 @@
         @endforeach
         <p x-show="!hasMenuMatch" x-cloak class="px-3 py-6 text-center text-caption text-ink-3">Menu tidak ditemukan.</p>
     </nav>
+
+    {{-- Menu akun: avatar, nama, peran; dropdown membuka ke atas --}}
+    <div data-sidebar-profile class="relative mt-3 border-t border-line pt-3" x-data="{ open: false }" @keydown.escape="open = false">
+        <button type="button" class="flex h-12 w-full min-w-0 items-center gap-2.5 rounded-control px-2 text-left hover:bg-page"
+                :class="rail && 'md:justify-center md:px-0'" @click="open = !open" :aria-expanded="open" aria-haspopup="true">
+            <span class="flex size-9 shrink-0 items-center justify-center rounded-full bg-linear-to-br from-brand-400 to-brand-600 text-[14px] font-bold text-white" aria-hidden="true">{{ $user->initials() }}</span>
+            <span class="min-w-0 flex-1" :class="rail && 'md:sr-only'">
+                <span class="block truncate text-[14px] leading-tight font-semibold text-ink">{{ $user->name }}</span>
+                <span class="block truncate text-[12px] leading-tight text-ink-3">{{ $user->roleLabel() }}</span>
+            </span>
+            <span class="sr-only">Menu akun</span>
+            <x-icon name="chevron-up" class="size-4 shrink-0 text-ink-3" x-bind:class="rail && 'md:hidden'" />
+        </button>
+        <div x-show="open" x-cloak x-transition.duration.150ms @click.outside="open = false"
+             class="absolute bottom-full left-0 z-10 mb-2 w-60 rounded-2xl border border-line bg-surface p-2 shadow-pop" role="menu">
+            <div class="px-3 pt-1 pb-2" x-show="rail">
+                <p class="truncate text-[14px] font-semibold">{{ $user->name }}</p>
+                <p class="truncate text-[12px] text-ink-3">{{ $user->roleLabel() }}</p>
+            </div>
+            <a href="{{ route('password.edit') }}" class="flex h-10 items-center gap-2 rounded-control px-3 text-[15px] font-semibold text-ink hover:bg-page" role="menuitem" @click="$store.navGuard.intercept($event)">
+                <x-icon name="key-round" class="size-[18px] text-ink-3" /> Ganti password
+            </a>
+            <form method="POST" action="{{ route('logout') }}">
+                @csrf
+                <button type="submit" class="flex h-10 w-full items-center gap-2 rounded-control px-3 text-[15px] font-semibold text-danger hover:bg-danger-tint" role="menuitem" @click="$store.navGuard.intercept($event)">
+                    <x-icon name="log-out" class="size-[18px]" /> Keluar
+                </button>
+            </form>
+        </div>
+    </div>
 </aside>
