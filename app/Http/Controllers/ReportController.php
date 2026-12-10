@@ -25,6 +25,8 @@ class ReportController extends Controller
     public function index(Request $request): View
     {
         $user = $request->user();
+        /** @var array<string, string> $actionLabels Dibaca sebagai array utuh: kunci aksi memakai titik (mis. `recon.imported`), sehingga notasi titik config() tidak bisa dipakai. */
+        $actionLabels = config('audit.actions', []);
         $catalog = collect(ReportService::CATALOG)->filter(fn ($def, $code) => Gate::allows('view-report', $code));
 
         return view('reports.index', [
@@ -32,7 +34,7 @@ class ReportController extends Controller
             'periods' => $user->isKasir() ? collect() : PayoutPeriod::query()->latest('ends_at')->limit(30)->pluck('code', 'id'),
             'suppliers' => $user->isKasir() ? collect() : Supplier::query()->orderBy('name')->pluck('name', 'id'),
             'cashiers' => $user->isKasir() ? collect() : User::query()->whereIn('role', ['kasir', 'admin'])->orderBy('name')->pluck('name', 'id'),
-            'actions' => $user->isKasir() ? collect() : AuditLog::query()->select('action')->distinct()->orderBy('action')->pluck('action')->mapWithKeys(fn ($a) => [$a => config('audit.actions.'.$a, $a)]),
+            'actions' => $user->isKasir() ? collect() : AuditLog::query()->select('action')->distinct()->orderBy('action')->pluck('action')->mapWithKeys(fn ($a) => [$a => $actionLabels[$a] ?? $a]),
         ]);
     }
 
