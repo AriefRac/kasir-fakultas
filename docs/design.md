@@ -169,6 +169,9 @@ classDiagram
     class CsvMutationImporter {
         +import(UploadedFile, mapping, User) ReconImport
     }
+    class MutationMatcher {
+        +pair(payments, mutations, toleranceSeconds) MatchResult
+    }
     class ReconciliationService {
         +autoMatch(from, to) MatchSummary
         +matchManually(Payment, BankMutation, User, note) void
@@ -209,6 +212,7 @@ classDiagram
     CheckoutService --> StockService
     CheckoutService --> AuditLogger
     ReconciliationService --> CsvMutationImporter
+    ReconciliationService --> MutationMatcher
     ReconciliationService --> AuditLogger
     PayoutService --> ReconciliationService
     PayoutService --> Settings
@@ -219,6 +223,8 @@ classDiagram
 ```
 
 Perubahan nama method: `Settings::markupBp` → `commissionBp`, `requestMarkupChange` → `requestCommissionChange` **(ubah v2.0)**. `ReconciliationService::matchPayment` dipecah jadi `autoMatch` dan `matchManually` **(ubah v2.0)**. `CheckoutService::duplicateReferences` dan `PayoutService::carriedBalances` **(dihapus v2.0)**.
+
+`MutationMatcher` **(baru v2.1)** memuat algoritma klaster §8.2 sebagai fungsi murni tanpa database (masukan array, keluaran array), terpisah dari `ReconciliationService` agar bisa diuji dengan unit test (`tests/Unit/MutationMatcherTest.php`). `autoMatch` hanya memilih kandidat, memanggil `MutationMatcher::pair`, lalu menulis status hasilnya di dalam transaksi DB.
 
 ### 2.3 Deployment
 ```mermaid
@@ -1251,6 +1257,12 @@ Contoh:
 | 10.01, 10.03 | 10.02, 10.04 | Seimbang → 10.01↔10.02, 10.03↔10.04 matched |
 | 10.01, 10.03 | 10.02 | Tidak seimbang → ketiganya needs_review |
 | 10.01 | 10.30 | Beda klaster → pembayaran unreconciled, mutasi unidentified |
+
+**Implementasi (v2.1):** pseudocode di atas ada di `App\Services\MutationMatcher::pair(payments, mutations, toleranceSeconds)`, fungsi murni tanpa database. Pembagian kerja:
+- `ReconciliationService::autoMatch` memilih kandidat sesuai paragraf "Masukan" di atas, mengubahnya menjadi `{id, amount, at}` (`at` = `confirmed_at` untuk pembayaran, `occurred_at` untuk mutasi), memanggil matcher dengan `recon_time_tolerance_minutes × 60`, lalu menulis status di dalam `DB::transaction` + `lockForUpdate`.
+- Toleransi dalam **detik**, perbandingan inklusif (`≤`). Selisih tepat = `t` masih cocok, `t` + 1 detik tidak. Pecahan detik diabaikan.
+- Keluaran: `pairs` (payment_id → mutation_id), `needs_review_payment_ids`, `needs_review_mutation_ids`, `unmatched_payment_ids`, `unmatched_mutation_ids`. Entri "unmatched" adalah klaster satu sisi; `autoMatch` membiarkannya `unreconciled`/`unidentified` (bukan `needs_review`).
+- Urutan dalam klaster: waktu, lalu id jika waktunya sama, agar hasilnya deterministik.
 
 Nominal Kelebihan tidak butuh aturan khusus: `payments.amount` sudah berisi nominal yang benar-benar masuk (`received_amount`), jadi dicocokkan langsung dengan nominal mutasi.
 
