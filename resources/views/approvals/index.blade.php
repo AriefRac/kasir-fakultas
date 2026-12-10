@@ -26,7 +26,7 @@
                     <x-card>
                         <div class="flex flex-wrap items-start justify-between gap-4">
                             <div>
-                                <p class="text-[18px] font-bold">{{ $period->code }} <span class="text-[15px] font-semibold text-ink-2">· {{ rupiah($period->summary['supplier_payable'] ?? 0) }} ke supplier</span></p>
+                                <p class="text-[18px] font-bold">{{ $period->code }} <span class="text-[15px] font-semibold text-ink-2">· {{ rupiah($period->summary['supplier_net'] ?? 0) }} ke supplier</span></p>
                                 <p class="mt-1 text-[15px] text-ink-2">{{ wib_date($period->starts_at) }} – {{ wib_date($period->ends_at) }} · pendapatan pengelola {{ rupiah($period->summary['manager_income'] ?? 0) }}</p>
                                 <p class="mt-1 text-caption text-ink-3">Diajukan {{ $period->submitter?->name }}, {{ wib_datetime($period->submitted_at) }}</p>
                             </div>

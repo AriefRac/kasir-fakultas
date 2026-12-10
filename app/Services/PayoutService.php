@@ -30,8 +30,8 @@ use Illuminate\Validation\ValidationException;
 /**
  * Pencairan Jumat (FR-PCR-01..07, 12, 13; PLAN D1, D12).
  *
- * Invarian (PLAN §4): Σ QRIS masuk (tanpa kelebihan bayar & dana belum teridentifikasi, setelah MDR)
- * = Σ dibayar ke supplier + pendapatan pengelola + Σ perubahan saldo terbawa. Refund dihapus di PRD v2.0.
+ * Rumus per penerima dan invarian mengikuti design §7.6: QRIS masuk (mutasi cocok − MDR − kelebihan bayar)
+ * = Σ net supplier + net pengelola. Saldo terbawa dihapus di PRD v2.0 (FR-PCR-07).
  */
 class PayoutService
 {
@@ -131,7 +131,7 @@ class PayoutService
             /** @var array<int, array{gross:int, deductions:int, adjustments:int, lines:list<array<string, mixed>>}> $suppliers */
             $suppliers = [];
             $manager = ['gross' => 0, 'deductions' => 0, 'adjustments' => 0, 'lines' => []];
-            $totals = ['markup' => 0, 'cold' => 0, 'mdr' => 0, 'unfunded' => 0, 'stock_loss' => 0, 'adjustments' => 0, 'qris_in' => 0, 'sales' => 0];
+            $totals = ['commission' => 0, 'cold' => 0, 'mdr' => 0, 'unfunded' => 0, 'stock_loss' => 0, 'adjustments' => 0, 'qris_in' => 0, 'sales' => 0];
 
             $add = function (array &$bucket, string $field, int $amount, PayoutLineSource $source, ?Model $reference, string $description, int $sign = 1): void {
                 if ($amount === 0) {
@@ -155,12 +155,13 @@ class PayoutService
                 foreach ($transaction->items as $item) {
                     $supplierBucket($item->supplier_id);
                     $label = $transaction->number.' · '.$item->receiptLabel().' × '.$item->qty;
-                    $add($suppliers[$item->supplier_id], 'gross', $item->supplier_net_unit * $item->qty, PayoutLineSource::PurchasePrice, $item, $label);
-                    $markup = $item->commission_unit * $item->qty;
+                    $commission = $item->commission_unit * $item->qty;
                     $cold = $item->cold_fee * $item->qty;
-                    $totals['markup'] += $markup;
+                    $add($suppliers[$item->supplier_id], 'gross', $item->base_selling_price * $item->qty, PayoutLineSource::BaseSales, $item, $label);
+                    $add($suppliers[$item->supplier_id], 'deductions', $commission, PayoutLineSource::Commission, $item, $label, -1);
+                    $totals['commission'] += $commission;
                     $totals['cold'] += $cold;
-                    $add($manager, 'gross', $markup, PayoutLineSource::Markup, $item, $label);
+                    $add($manager, 'gross', $commission, PayoutLineSource::Commission, $item, $label);
                     $add($manager, 'gross', $cold, PayoutLineSource::ColdFee, $item, $label);
                 }
 
@@ -204,20 +205,14 @@ class PayoutService
                 ];
             }
 
-            $carries = $this->carriedBalances($period);
-            foreach (array_keys($carries) as $supplierId) {
-                $supplierBucket($supplierId);
-            }
-
-            $supplierPayable = 0;
-            $carryChange = 0;
+            $supplierNet = 0;
+            $negativeSuppliers = [];
             foreach ($suppliers as $supplierId => $bucket) {
-                $carriedIn = $carries[$supplierId] ?? 0;
-                $net = $bucket['gross'] - $bucket['deductions'] + $bucket['adjustments'] + $carriedIn;
-                $payable = max(0, $net);
-                $carriedOut = min(0, $net);
-                $supplierPayable += $payable;
-                $carryChange += $carriedOut - $carriedIn;
+                $net = $bucket['gross'] - $bucket['deductions'] + $bucket['adjustments'];
+                $supplierNet += $net;
+                if ($net < 0) {
+                    $negativeSuppliers[] = $supplierId;
+                }
 
                 $payout = $period->payouts()->create([
                     'recipient_type' => RecipientType::Supplier,
@@ -225,15 +220,9 @@ class PayoutService
                     'gross' => $bucket['gross'],
                     'deductions' => $bucket['deductions'],
                     'adjustments' => $bucket['adjustments'],
-                    'carried_in' => $carriedIn,
                     'net' => $net,
-                    'payable' => $payable,
-                    'carried_out' => $carriedOut,
                     'status' => PayoutStatus::Unpaid,
                 ]);
-                if ($carriedIn !== 0) {
-                    $bucket['lines'][] = ['source' => PayoutLineSource::Carry, 'reference_type' => null, 'reference_id' => null, 'amount' => $carriedIn, 'description' => 'Saldo terbawa dari periode sebelumnya'];
-                }
                 $payout->lines()->createMany($bucket['lines']);
             }
 
@@ -245,13 +234,12 @@ class PayoutService
                 'deductions' => $manager['deductions'],
                 'adjustments' => $manager['adjustments'],
                 'net' => $managerNet,
-                'payable' => max(0, $managerNet),
                 'status' => PayoutStatus::Unpaid,
             ]);
             $managerPayout->lines()->createMany($manager['lines']);
 
             $left = $totals['qris_in'];
-            $right = $supplierPayable + $managerNet + $carryChange;
+            $right = $supplierNet + $managerNet;
 
             $period->fill([
                 'summary' => [
@@ -261,10 +249,10 @@ class PayoutService
                     'flagged' => $included->filter(fn (Transaction $t): bool => $t->served_by_admin || $t->self_supplied)->count(),
                     'sales_total' => $totals['sales'],
                     'qris_in' => $totals['qris_in'],
-                    'supplier_payable' => $supplierPayable,
-                    'carry_change' => $carryChange,
-                    'markup_net' => $totals['markup'],
-                    'cold_net' => $totals['cold'],
+                    'supplier_net' => $supplierNet,
+                    'negative_suppliers' => $negativeSuppliers,
+                    'commission' => $totals['commission'],
+                    'cold_fee' => $totals['cold'],
                     'mdr' => $totals['mdr'],
                     'unfunded' => $totals['unfunded'],
                     'stock_loss' => $totals['stock_loss'],
@@ -283,29 +271,6 @@ class PayoutService
         }
     }
 
-    /**
-     * Saldo negatif supplier dari periode sebelumnya (FR-PCR-07).
-     *
-     * @return array<int, int>
-     */
-    public function carriedBalances(PayoutPeriod $period): array
-    {
-        $previous = PayoutPeriod::query()
-            ->where('ends_at', '<', $period->starts_at->copy()->addSecond())
-            ->where('id', '!=', $period->id)
-            ->orderByDesc('ends_at')
-            ->first();
-        if ($previous === null) {
-            return [];
-        }
-
-        return $previous->supplierPayouts()
-            ->where('carried_out', '<', 0)
-            ->pluck('carried_out', 'supplier_id')
-            ->map(fn ($v): int => (int) $v)
-            ->all();
-    }
-
     public function addAdjustment(PayoutPeriod $period, Supplier $supplier, int $amount, string $reason, User $admin): PayoutAdjustment
     {
         if (! $period->isDraft()) {
@@ -318,18 +283,20 @@ class PayoutService
             throw ValidationException::withMessages(['reason' => 'Alasan penyesuaian wajib diisi.']);
         }
 
-        $adjustment = $period->adjustments()->create([
-            'supplier_id' => $supplier->id,
-            'amount' => $amount,
-            'reason' => $reason,
-            'created_by' => $admin->id,
-        ]);
-        $this->audit->log('payout.adjustment_added', $adjustment, null, [
-            'period' => $period->code, 'supplier' => $supplier->code, 'amount' => $amount, 'reason' => $reason,
-        ], $admin);
-        $this->recalculate($period, $admin, false);
+        return $this->withNonNegativeNet($period, $supplier->id, 'amount', function () use ($period, $supplier, $amount, $reason, $admin): PayoutAdjustment {
+            $adjustment = $period->adjustments()->create([
+                'supplier_id' => $supplier->id,
+                'amount' => $amount,
+                'reason' => $reason,
+                'created_by' => $admin->id,
+            ]);
+            $this->audit->log('payout.adjustment_added', $adjustment, null, [
+                'period' => $period->code, 'supplier' => $supplier->code, 'amount' => $amount, 'reason' => $reason,
+            ], $admin);
+            $this->recalculate($period, $admin, false);
 
-        return $adjustment;
+            return $adjustment;
+        });
     }
 
     public function removeAdjustment(PayoutAdjustment $adjustment, User $admin): void
@@ -338,11 +305,60 @@ class PayoutService
         if (! $period->isDraft()) {
             throw ValidationException::withMessages(['adjustment' => 'Penyesuaian hanya bisa dihapus saat draf.']);
         }
-        $this->audit->log('payout.adjustment_removed', $adjustment, [
-            'supplier_id' => $adjustment->supplier_id, 'amount' => $adjustment->amount, 'reason' => $adjustment->reason,
-        ], null, $admin);
-        $adjustment->delete();
-        $this->recalculate($period, $admin, false);
+
+        $this->withNonNegativeNet($period, $adjustment->supplier_id, 'adjustment', function () use ($period, $adjustment, $admin): void {
+            $this->audit->log('payout.adjustment_removed', $adjustment, [
+                'supplier_id' => $adjustment->supplier_id, 'amount' => $adjustment->amount, 'reason' => $adjustment->reason,
+            ], null, $admin);
+            $adjustment->delete();
+            $this->recalculate($period, $admin, false);
+        });
+    }
+
+    /**
+     * Jalankan perubahan penyesuaian dalam satu transaksi DB, lalu batalkan semuanya jika nilai diterima
+     * supplier itu menjadi < Rp0. Tidak ada saldo terbawa di v2.0 (FR-PCR-07, design §12 no. 5).
+     *
+     * @template TResult
+     *
+     * @param  callable(): TResult  $change
+     * @return TResult
+     */
+    private function withNonNegativeNet(PayoutPeriod $period, int $supplierId, string $field, callable $change): mixed
+    {
+        try {
+            return DB::transaction(function () use ($period, $supplierId, $field, $change): mixed {
+                $result = $change();
+                $payout = $period->supplierPayouts()->with('supplier')->where('supplier_id', $supplierId)->first();
+                if ($payout !== null && $payout->net < 0) {
+                    throw ValidationException::withMessages([
+                        $field => 'Penyesuaian ditolak: nilai diterima '.$payout->recipientName().' menjadi '.rupiah($payout->net).'. Nilai diterima supplier minimal Rp0.',
+                    ]);
+                }
+
+                return $result;
+            });
+        } catch (ValidationException $exception) {
+            $period->refresh();
+
+            throw $exception;
+        }
+    }
+
+    /**
+     * Pesan galat jika ada supplier dengan nilai diterima < Rp0 di draf, misalnya karena transaksinya keluar
+     * dari periode setelah penyesuaian negatif dibuat (design §12 no. 5).
+     */
+    public function negativeNetError(PayoutPeriod $period): ?string
+    {
+        $negative = $period->supplierPayouts()->with('supplier')->where('net', '<', 0)->get();
+        if ($negative->isEmpty()) {
+            return null;
+        }
+
+        return 'Nilai diterima supplier tidak boleh kurang dari Rp0: '
+            .$negative->map(fn (Payout $p): string => $p->recipientName().' '.rupiah($p->net))->implode(', ')
+            .'. Kurangi atau hapus penyesuaiannya.';
     }
 
     /**
@@ -369,7 +385,8 @@ class PayoutService
     }
 
     /**
-     * Ajukan ke Dosen. Ditolak jika ada tanggal belum ditutup atau invarian tidak seimbang (FR-PCR-04).
+     * Ajukan ke Dosen. Ditolak jika ada tanggal belum ditutup, nilai diterima supplier < Rp0 (FR-PCR-07),
+     * atau invarian tidak seimbang (FR-PCR-04).
      */
     public function submit(PayoutPeriod $period, User $admin): void
     {
@@ -382,10 +399,14 @@ class PayoutService
                 'period' => 'Masih ada '.count($missing).' tanggal yang belum direkonsiliasi: '.implode(', ', array_map('wib_date', $missing)).'.',
             ]);
         }
+        $negative = $this->negativeNetError($period);
+        if ($negative !== null) {
+            throw ValidationException::withMessages(['period' => $negative]);
+        }
         $summary = $period->summary ?? [];
         if (! ($summary['balanced'] ?? false)) {
             throw ValidationException::withMessages([
-                'period' => 'Invarian tidak seimbang: dana masuk '.rupiah((int) ($summary['left'] ?? 0)).' ≠ pencairan + pendapatan pengelola + saldo terbawa '.rupiah((int) ($summary['right'] ?? 0)).'.',
+                'period' => 'Invarian tidak seimbang: dana masuk '.rupiah((int) ($summary['left'] ?? 0)).' ≠ diterima supplier + pendapatan pengelola '.rupiah((int) ($summary['right'] ?? 0)).'.',
             ]);
         }
 
@@ -502,7 +523,7 @@ class PayoutService
             'period' => $period->code,
             'supplier' => $payout->supplier?->code,
             'status' => $data['status'],
-            'payable' => $payout->payable,
+            'net' => $payout->net,
             'transfer_fee' => $data['transfer_fee'],
         ], $admin);
 
@@ -514,7 +535,7 @@ class PayoutService
      */
     public function refreshStatus(PayoutPeriod $period): void
     {
-        $due = $period->supplierPayouts()->where('payable', '>', 0)->get();
+        $due = $period->supplierPayouts()->where('net', '>', 0)->get();
         $allPaid = $due->every(fn (Payout $p): bool => $p->status === PayoutStatus::Paid);
         $anyRecorded = $due->contains(fn (Payout $p): bool => $p->status !== PayoutStatus::Unpaid);
 

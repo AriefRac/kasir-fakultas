@@ -29,10 +29,7 @@ return new class extends Migration
             $table->unsignedBigInteger('gross')->default(0);
             $table->unsignedBigInteger('deductions')->default(0);
             $table->bigInteger('adjustments')->default(0);
-            $table->bigInteger('carried_in')->default(0);
             $table->bigInteger('net')->default(0);
-            $table->unsignedBigInteger('payable')->default(0);
-            $table->bigInteger('carried_out')->default(0);
             $table->string('bank_name', 60)->nullable();
             $table->string('account_number', 40)->nullable();
             $table->string('account_holder')->nullable();

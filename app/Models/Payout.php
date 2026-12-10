@@ -19,10 +19,7 @@ use LogicException;
  * @property int $gross
  * @property int $deductions
  * @property int $adjustments
- * @property int $carried_in
  * @property int $net
- * @property int $payable
- * @property int $carried_out
  * @property ?string $bank_name
  * @property ?string $account_number
  * @property ?string $account_holder
@@ -35,7 +32,7 @@ use LogicException;
 class Payout extends Model
 {
     /** @var list<string> */
-    public const LOCKED_COLUMNS = ['gross', 'deductions', 'adjustments', 'carried_in', 'net', 'payable', 'carried_out', 'supplier_id', 'recipient_type'];
+    public const LOCKED_COLUMNS = ['gross', 'deductions', 'adjustments', 'net', 'supplier_id', 'recipient_type'];
 
     protected $guarded = ['id'];
 
@@ -47,10 +44,7 @@ class Payout extends Model
             'gross' => 'integer',
             'deductions' => 'integer',
             'adjustments' => 'integer',
-            'carried_in' => 'integer',
             'net' => 'integer',
-            'payable' => 'integer',
-            'carried_out' => 'integer',
             'transfer_fee' => 'integer',
             'bank_changed' => 'boolean',
             'paid_at' => 'datetime',
