@@ -38,7 +38,7 @@
                     <x-icon name="sparkles" class="size-6 shrink-0 text-amber-light sm:size-7" />
                 </h1>
                 <p class="mt-1 text-[15px] text-white/90">
-                    {{ \App\Support\Wib::dayName(now()) }}, {{ wib_date(now()) }} · Ringkasan omzet, markup, dan transaksi {{ \Illuminate\Support\Str::lower($selectedPeriod->label()) }}.
+                    {{ \App\Support\Wib::dayName(now()) }}, {{ wib_date(now()) }} · Ringkasan omzet, komisi, dan transaksi {{ \Illuminate\Support\Str::lower($selectedPeriod->label()) }}.
                 </p>
             </div>
             <div class="flex flex-wrap items-center gap-2">
@@ -66,7 +66,7 @@
 
         <div class="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             <x-stat-card icon="wallet" tone="violet" :value="rupiah($omzet)" note="Total QRIS lunas" label="Omzet" :href="route('transactions.index')" />
-            <x-stat-card icon="percent" tone="green" :value="rupiah($markup)" :note="'Biaya showcase '.rupiah($cold)" label="Markup" :href="route('reports.index')" />
+            <x-stat-card icon="percent" tone="green" :value="rupiah($commission)" :note="'Biaya showcase '.rupiah($cold)" label="Komisi" :href="route('reports.index')" />
             <x-stat-card icon="receipt" tone="rose" :value="number_format($count, 0, ',', '.')" :note="$count > 0 ? 'Rata-rata '.rupiah(intdiv($omzet, $count)) : 'Belum ada transaksi'" label="Transaksi lunas" :href="route('transactions.index')" />
             <x-stat-card icon="calendar-days" tone="sky" :value="$period?->code ?? '-'" :note="$period ? $period->status->label() : 'Belum ada'" label="Pencairan terakhir" :href="$period ? route('payouts.show', $period) : route('payouts.index')" />
         </div>
