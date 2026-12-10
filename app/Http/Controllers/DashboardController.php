@@ -22,7 +22,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 /**
- * Ringkasan per periode (FR-DSB-01, opsional), tren omzet 12 bulan, dan daftar pekerjaan yang menunggu.
+ * Ringkasan per periode (FR-DSB-01, opsional): omzet, komisi pengelola, transaksi, produk terlaris, tren omzet 12 bulan, dan daftar pekerjaan yang menunggu.
  */
 class DashboardController extends Controller
 {
@@ -37,7 +37,7 @@ class DashboardController extends Controller
         $periodItems = TransactionItem::query()->whereHas('transaction', $paidInPeriod);
 
         $omzet = (int) Transaction::query()->tap($paidInPeriod)->sum('total');
-        $markup = (int) (clone $periodItems)->sum(DB::raw('commission_unit * qty'));
+        $commission = (int) (clone $periodItems)->sum(DB::raw('commission_unit * qty'));
         $cold = (int) (clone $periodItems)->sum(DB::raw('cold_fee * qty'));
         $count = Transaction::query()->tap($paidInPeriod)->count();
 
@@ -91,7 +91,7 @@ class DashboardController extends Controller
 
         return view('dashboard', [
             'omzet' => $omzet,
-            'markup' => $markup,
+            'commission' => $commission,
             'cold' => $cold,
             'count' => $count,
             'topProducts' => $topProducts,

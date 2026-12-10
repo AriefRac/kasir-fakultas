@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\DashboardPeriod;
+use App\Models\TransactionItem;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -63,4 +64,30 @@ it('compares items sold with the previous period of equal length', function () {
         ->assertOk()
         ->assertViewHas('itemsSold', 3)
         ->assertViewHas('itemsChange', 0.0);
+});
+
+it('shows the manager commission card as the sum of commission_unit times qty', function () {
+    $commissionToday = (int) TransactionItem::query()->where('transaction_id', $this->today->id)->get()->sum(fn (TransactionItem $item) => $item->commission_unit * $item->qty);
+    $commissionThisMonth = (int) TransactionItem::query()->whereIn('transaction_id', [$this->today->id, $this->earlierThisMonth->id])->get()->sum(fn (TransactionItem $item) => $item->commission_unit * $item->qty);
+
+    expect($commissionToday)->toBe(600)
+        ->and($commissionThisMonth)->toBe(1800);
+
+    $this->actingAs($this->admin)->get(route('dashboard'))
+        ->assertOk()
+        ->assertViewHas('commission', $commissionToday)
+        ->assertViewMissing('markup')
+        ->assertSee('Komisi')
+        ->assertSee('Rp600')
+        ->assertDontSee('Markup')
+        ->assertDontSee('markup');
+
+    $this->actingAs(dosen())->get(route('dashboard', ['period' => 'month']))
+        ->assertOk()
+        ->assertViewHas('commission', $commissionThisMonth)
+        ->assertSee('Komisi');
+});
+
+it('keeps the commission card away from cashiers', function () {
+    $this->actingAs(kasir())->get(route('dashboard'))->assertForbidden();
 });

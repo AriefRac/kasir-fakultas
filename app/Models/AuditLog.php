@@ -56,10 +56,14 @@ class AuditLog extends Model
     }
 
     /**
-     * Label aksi untuk layar.
+     * Label aksi untuk layar. Nama aksi memuat titik (mis. recon.imported), jadi label diambil
+     * dari array config, bukan lewat notasi titik config() yang akan memecah nama aksinya.
      */
     public function actionLabel(): string
     {
-        return config('audit.actions.'.$this->action, $this->action);
+        /** @var array<string, string> $labels */
+        $labels = config('audit.actions', []);
+
+        return $labels[$this->action] ?? $this->action;
     }
 }
