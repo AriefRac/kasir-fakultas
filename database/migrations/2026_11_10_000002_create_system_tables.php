@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration
 {
     /**
-     * Pengaturan, permintaan perubahan markup, audit log, dan periode pencairan.
+     * Pengaturan, permintaan perubahan komisi, audit log, dan periode pencairan.
      */
     public function up(): void
     {

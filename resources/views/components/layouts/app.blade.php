@@ -32,9 +32,9 @@
                 <p class="min-w-0 flex-1 truncate text-[18px] font-bold tracking-[-0.01em] sm:text-[20px]">{{ $title }}</p>
 
                 <form method="GET" action="{{ route('transactions.index') }}" role="search" class="relative hidden w-72 md:block xl:w-80">
-                    <label for="global-search" class="sr-only">Cari no. transaksi atau no. referensi</label>
+                    <label for="global-search" class="sr-only">Cari no. transaksi</label>
                     <x-icon name="search" class="pointer-events-none absolute top-1/2 left-4 size-[18px] -translate-y-1/2 text-ink-3" />
-                    <input id="global-search" name="q" type="search" autocomplete="off" placeholder="Cari no. transaksi / referensi…"
+                    <input id="global-search" name="q" type="search" autocomplete="off" placeholder="Cari no. transaksi…"
                            class="h-11 w-full rounded-full border border-transparent bg-page pr-4 pl-11 text-[15px] text-ink placeholder:text-ink-3 focus:border-primary focus:bg-surface focus:ring-4 focus:ring-primary/15 focus:outline-none">
                 </form>
                 <a href="{{ route('transactions.index') }}" class="flex size-10 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-ink-2 hover:bg-page md:hidden" aria-label="Cari transaksi" @click="$store.navGuard.intercept($event)">

@@ -1323,7 +1323,7 @@ Respons HTML/JSON untuk Kasir (POS, riwayat, struk, LAP-01) **tidak boleh memuat
 ## 10. Route & job terjadwal
 
 ### 10.1 Route (v2.0)
-Hanya route domain; route auth (`masuk`, `keluar`, `password`), `/`, `portal`, dan `dashboard` tetap. Total sekarang 102 route (`php artisan route:list --except-vendor`).
+Hanya route domain; route auth (`masuk`, `keluar`, `password`), `/`, `portal`, dan `dashboard` tetap. Total 98 route setelah implementasi v2.0 (`php artisan route:list --except-vendor`, dicek 10 Des 2026).
 
 | Modul | Metode & URI | Nama | Gate | Status |
 |---|---|---|---|---|
@@ -1365,6 +1365,7 @@ Hanya route domain; route auth (`masuk`, `keluar`, `password`), `/`, `portal`, d
 | Master data | `supplier`, `produk`, `produk/{product}/penempatan`, `penempatan/*`, `showcase` | suppliers.*, products.*, placements.*, showcases.* | manage/create/view-master-data, create-placement-for, manage-showcases | Field `purchase_price` → `base_selling_price` |
 | Stok | `stok`, `stok/masuk*`, `stok/pindah`, `stok/keluar`, `stok/riwayat`, `stok/mutasi/{movement}/verifikasi`, `stok/opname*` | stock.* | record/view/verify-stock, decide-opname | |
 | Laporan | GET `laporan`, `laporan/{code}/unduh` | reports.index/download | view-report | |
+| | GET `rekap-kasir` | cashier-recap | role admin, dosen | rekap per kasir |
 | Audit | GET `audit-log`, `audit-log/pembatalan-kasir` | audit.index/cancellations | view-audit | |
 | Akun | `pengguna*` | users.* | manage-users | |
 

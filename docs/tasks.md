@@ -188,7 +188,7 @@ Task 8 tidak bergantung pada task lain selain 0, jadi bisa dikerjakan kapan saja
   - tes: baru `tests/Feature/DemoSeederTest.php`: setelah `DemoSeeder` dan rekonsiliasi semua pembayaran, draf pencairan periode contoh menghasilkan angka PRD 5.4.
   - kode: `database/seeders/DemoSeeder.php`, `database/factories/*`. Pastikan `php artisan migrate:fresh --seed` berjalan di MySQL lokal.
 
-- [ ] **17. Bersih-bersih & verifikasi akhir**
+- [x] **17. Bersih-bersih & verifikasi akhir**
   - Cari sisa istilah lama di kode (bukan di riwayat dokumen): `grep -rniE "markup|purchase_price|refund|reference_number|carried" app routes resources database config tests` → kosong, kecuali yang sengaja dipertahankan dan dijelaskan.
   - Jalankan seluruh suite, `pint`, `composer analyse`, `npm run build`, `php artisan route:list --except-vendor` (bandingkan dengan design §10.1).
   - Cek manual di browser (≈1280px): alur POS Nominal Pas/Kelebihan, impor CSV contoh, tutup hari, draf & persetujuan pencairan.

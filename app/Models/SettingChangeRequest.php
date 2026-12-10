@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * Pengajuan perubahan markup oleh Admin, disetujui Dosen (FR-SET-01).
+ * Pengajuan perubahan komisi oleh Admin, disetujui Dosen (FR-SET-01).
  *
  * @property int $id
  * @property string $key
