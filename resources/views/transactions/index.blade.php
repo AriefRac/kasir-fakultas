@@ -11,7 +11,7 @@
 
     <form method="GET" class="mb-4 flex flex-wrap items-end gap-3">
         <input type="hidden" name="status" value="{{ request('status') }}">
-        <x-input name="q" label="Cari no. transaksi" :value="$search" class="w-full sm:w-72" inputmode="search" />
+        <x-input name="q" type="search" label="Cari no. transaksi" :value="$search" placeholder="Nomor lengkap atau sebagian, mis. 0004" class="w-full sm:w-72" inputmode="search" />
         <x-input name="date" type="date" label="Tanggal" :value="request('date')" class="w-44" />
         @unless ($isKasir)
             <x-select name="cashier" label="Kasir" :options="$cashiers" :value="request('cashier')" placeholder="Semua" class="w-48" />

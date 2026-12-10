@@ -16,18 +16,22 @@
             <div class="grid gap-5">
                 <div>
                     <x-label for="from">Dari</x-label>
-                    <select id="from" name="from_placement_id" x-model="from" @change="to = ''" class="form-control" required>
+                    <x-select-shell button-id="from">
+                    <select id="from-native" name="from_placement_id" x-ref="native" x-model="from" @change="to = ''" class="select-native" tabindex="-1" aria-hidden="true" required>
                         <option value="">Pilih barang dan showcase asal</option>
                         <template x-for="o in options" :key="o.id"><option :value="o.id" x-text="o.label" :selected="String(o.id) === from"></option></template>
                     </select>
+                    </x-select-shell>
                     <x-input-error name="from_placement_id" />
                 </div>
                 <div>
                     <x-label for="to">Ke</x-label>
-                    <select id="to" name="to_placement_id" x-model="to" class="form-control" required :disabled="!from">
+                    <x-select-shell button-id="to">
+                    <select id="to-native" name="to_placement_id" x-ref="native" x-model="to" class="select-native" tabindex="-1" aria-hidden="true" required :disabled="!from">
                         <option value="">Pilih showcase tujuan</option>
                         <template x-for="o in targets" :key="o.id"><option :value="o.id" x-text="o.label" :selected="String(o.id) === to"></option></template>
                     </select>
+                    </x-select-shell>
                     <x-input-error name="to_placement_id" />
                 </div>
                 <x-input name="qty" type="number" min="1" label="Qty" required class="max-w-40" />

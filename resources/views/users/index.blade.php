@@ -6,7 +6,7 @@
     </x-page-header>
 
     <form method="GET" class="mb-4 flex flex-wrap items-end gap-3">
-        <x-input name="q" label="Cari" :value="request('q')" placeholder="Nama atau username" class="w-full sm:w-64" />
+        <x-input name="q" type="search" label="Cari pengguna" :value="request('q')" placeholder="Nama atau username, mis. admin" class="w-full sm:w-64" />
         <x-select name="role" label="Peran" :options="['admin' => 'Admin', 'dosen' => 'Dosen', 'kasir' => 'Kasir', 'portal' => 'Akun portal']" :value="request('role')" placeholder="Semua" class="w-40" />
         <x-select name="status" label="Status" :options="\App\Enums\UserStatus::options()" :value="request('status')" placeholder="Semua" class="w-56" />
         <x-button variant="secondary" icon="search">Terapkan</x-button>

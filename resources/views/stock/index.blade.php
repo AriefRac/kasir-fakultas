@@ -12,7 +12,7 @@
     @endif
 
     <form method="GET" class="mb-4 flex flex-wrap items-end gap-3">
-        <x-input name="q" label="Cari produk" :value="request('q')" class="w-full sm:w-64" />
+        <x-input name="q" type="search" label="Cari produk" :value="request('q')" placeholder="Nama produk, mis. Donat" class="w-full sm:w-64" />
         <x-select name="showcase" label="Showcase" :options="$showcases->pluck('name', 'id')" :value="request('showcase')" placeholder="Semua" class="w-48" />
         <x-button variant="secondary" icon="search">Terapkan</x-button>
     </form>

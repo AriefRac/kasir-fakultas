@@ -16,6 +16,18 @@
                    {{ $attributes->except(['class', 'name']) }}>
             <input type="hidden" name="{{ $name }}" :value="raw">
         </div>
+    @elseif ($type === 'date')
+        <x-date-shell :button-id="$id" :invalid="(bool) $error" :described-by="$describedBy ?: null">
+            <input type="date" name="{{ $name }}" id="{{ $id }}-native" value="{{ $current }}" x-ref="native" class="select-native" tabindex="-1" aria-hidden="true"
+                   {{ $attributes->except('class') }}>
+        </x-date-shell>
+    @elseif ($type === 'search')
+        <div class="relative">
+            <x-icon name="search" class="pointer-events-none absolute top-1/2 left-3.5 size-[18px] -translate-y-1/2 text-ink-3" />
+            <input type="search" name="{{ $name }}" id="{{ $id }}" value="{{ $current }}" autocomplete="off"
+                   class="form-control pl-10" @if ($error) aria-invalid="true" @endif @if ($describedBy) aria-describedby="{{ $describedBy }}" @endif
+                   {{ $attributes->except('class') }}>
+        </div>
     @else
         <input type="{{ $type }}" name="{{ $name }}" id="{{ $id }}" value="{{ $type === 'password' ? '' : $current }}"
                class="form-control" @if ($error) aria-invalid="true" @endif @if ($describedBy) aria-describedby="{{ $describedBy }}" @endif

@@ -39,7 +39,7 @@
                                 </td>
                                 <td class="td">
                                     <label class="sr-only" for="exp-{{ $i }}">Kedaluwarsa {{ $placement->label() }}</label>
-                                    <input id="exp-{{ $i }}" type="date" name="lines[{{ $i }}][expiry_date]" value="{{ old("lines.$i.expiry_date") }}" class="form-control h-11">
+                                    <x-date-shell :button-id="'exp-'.$i" placeholder="Opsional"><input id="exp-{{ $i }}-native" type="date" name="lines[{{ $i }}][expiry_date]" value="{{ old("lines.$i.expiry_date") }}" x-ref="native" class="select-native" tabindex="-1" aria-hidden="true"></x-date-shell>
                                 </td>
                             </tr>
                         @endforeach

@@ -8,7 +8,7 @@
     </x-page-header>
 
     <form method="GET" class="mb-4 flex flex-wrap items-end gap-3">
-        <x-input name="q" label="Cari" :value="request('q')" placeholder="Nama atau kode" class="w-full sm:w-64" />
+        <x-input name="q" type="search" label="Cari supplier" :value="request('q')" placeholder="Nama atau kode, mis. SUP-001" class="w-full sm:w-64" />
         <x-select name="status" label="Status" :options="\App\Enums\RecordStatus::options()" :value="request('status')" placeholder="Semua" class="w-40" />
         <x-button variant="secondary" icon="search">Terapkan</x-button>
     </form>

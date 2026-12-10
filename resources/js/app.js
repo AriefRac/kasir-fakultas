@@ -1,6 +1,8 @@
 import Alpine from 'alpinejs';
 import focus from '@alpinejs/focus';
 import pos from './pos';
+import selectMenu from './select-menu';
+import datePicker from './date-picker';
 
 Alpine.plugin(focus);
 
@@ -118,6 +120,8 @@ Alpine.data('moneyInput', (initial = '') => ({
 }));
 
 Alpine.data('pos', pos);
+Alpine.data('selectMenu', selectMenu);
+Alpine.data('datePicker', datePicker);
 
 window.Alpine = Alpine;
 Alpine.start();

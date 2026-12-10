@@ -32,9 +32,30 @@
                     <td class="td">{{ $log->user?->name ?? 'Sistem' }}</td>
                     <td class="td"><span class="font-semibold">{{ $log->actionLabel() }}</span><div class="text-caption text-ink-3">{{ $log->action }}</div></td>
                     <td class="td text-caption text-ink-2">{{ $log->auditable_type ? class_basename($log->auditable_type).' #'.$log->auditable_id : '-' }}</td>
-                    <td class="td max-w-[420px] text-caption">
-                        @if ($log->before)<div class="break-words text-ink-3"><b>Sebelum:</b> {{ json_encode($log->before, JSON_UNESCAPED_UNICODE) }}</div>@endif
-                        @if ($log->after)<div class="break-words"><b>Sesudah:</b> {{ \Illuminate\Support\Str::limit(json_encode($log->after, JSON_UNESCAPED_UNICODE), 400) }}</div>@endif
+                    <td class="td min-w-64 max-w-[420px] text-[14px]">
+                        @php $changes = \App\Support\AuditChanges::rows($log->before, $log->after); @endphp
+                        @if ($changes === [])
+                            <span class="text-ink-3">-</span>
+                        @else
+                            <dl class="space-y-1">
+                                @foreach ($changes as $change)
+                                    <div class="flex flex-wrap gap-x-2">
+                                        <dt class="text-ink-3">{{ $change['label'] }}</dt>
+                                        <dd class="break-words">
+                                            @if ($change['before'] !== null && $change['after'] !== null && $change['before'] !== $change['after'])
+                                                <span class="text-ink-3 line-through">{{ $change['before'] }}</span>
+                                                <x-icon name="arrow-right" class="inline size-3.5 text-ink-3" />
+                                                <span class="font-semibold">{{ $change['after'] }}</span>
+                                            @elseif ($change['after'] !== null)
+                                                <span class="font-semibold">{{ $change['after'] }}</span>
+                                            @else
+                                                <span class="text-ink-3 line-through">{{ $change['before'] }}</span> <span class="text-caption text-ink-3">(dihapus)</span>
+                                            @endif
+                                        </dd>
+                                    </div>
+                                @endforeach
+                            </dl>
+                        @endif
                     </td>
                     <td class="td text-caption text-ink-3">{{ $log->ip }}</td>
                 </tr>

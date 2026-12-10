@@ -17,7 +17,7 @@
 <aside id="sidebar" class="fixed inset-y-0 left-0 z-50 flex w-64 shrink-0 -translate-x-full flex-col bg-surface px-4 py-5 shadow-pop transition-[transform,width] duration-150 md:sticky md:top-0 md:h-screen md:translate-x-0 md:shadow-none"
        :class="{ 'translate-x-0': mobileOpen, 'md:w-[76px] md:px-3': rail }"
        aria-label="Navigasi utama">
-    <div class="flex items-center justify-between gap-2" :class="rail && 'md:flex-col'">
+    <div class="flex items-center justify-between gap-2" :class="rail && 'md:justify-center'">
         <a href="{{ route('home') }}" class="flex min-w-0 items-center gap-2.5 rounded-control" @click="$store.navGuard.intercept($event)">
             <span class="flex size-10 shrink-0 items-center justify-center rounded-[12px] bg-linear-to-br from-brand-400 to-brand-600 text-white">
                 <x-icon name="store" class="size-5" />
@@ -27,9 +27,11 @@
                 <span class="block truncate text-[12px] text-ink-3">{{ $panel }}</span>
             </span>
         </a>
-        <button type="button" class="hidden size-9 shrink-0 items-center justify-center rounded-control text-ink-3 hover:bg-page hover:text-ink lg:flex" @click="toggle()" :aria-label="collapsed ? 'Lebarkan sidebar' : 'Kecilkan sidebar'" :aria-expanded="!collapsed" aria-controls="sidebar">
-            <x-icon name="chevrons-left" class="size-5" x-show="!collapsed" />
-            <x-icon name="chevrons-right" class="size-5" x-show="collapsed" x-cloak />
+        {{-- Kecilkan/lebarkan (desktop): bulatan di tepi kanan sidebar, sejajar logo --}}
+        <button type="button" class="absolute top-7 -right-3.5 z-10 hidden size-7 items-center justify-center rounded-full border border-line bg-surface text-ink-3 shadow-soft hover:border-primary-line hover:text-primary lg:flex"
+                @click="toggle()" :aria-label="collapsed ? 'Lebarkan sidebar' : 'Kecilkan sidebar'" :title="collapsed ? 'Lebarkan sidebar' : 'Kecilkan sidebar'" :aria-expanded="!collapsed" aria-controls="sidebar">
+            <x-icon name="panel-left-close" class="size-4" x-show="!collapsed" />
+            <x-icon name="panel-left-open" class="size-4" x-show="collapsed" x-cloak />
         </button>
         <button type="button" class="flex size-9 items-center justify-center rounded-control text-ink-3 hover:bg-page md:hidden" @click="mobileOpen = false" aria-label="Tutup menu">
             <x-icon name="x" class="size-5" />

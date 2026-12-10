@@ -8,6 +8,7 @@
 use App\Enums\RequestStatus;
 use App\Models\AuditLog;
 use App\Models\SettingChangeRequest;
+use App\Services\AuditLogger;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
@@ -134,4 +135,15 @@ it('keeps no audit action or label from the v1.9 refund, markup, carry-over, or 
         ->filter(fn (string $label, string $action) => preg_match('/refund|markup|carr|reference|referensi|terbawa/i', $action.' '.$label) === 1);
 
     expect($stale->all())->toBe([]);
+});
+
+it('shows audit changes as readable fields instead of raw json', function () {
+    $admin = admin();
+    app(AuditLogger::class)->log('overpayment.returned', null, ['status' => 'open'], ['status' => 'returned', 'excess_amount' => 72000], $admin);
+
+    $this->actingAs($admin)->get(route('audit.index'))->assertOk()
+        ->assertSee('Kelebihan bayar')
+        ->assertSee('Rp72.000')
+        ->assertDontSee('{&quot;status&quot;', false)
+        ->assertDontSee('{"status"', false);
 });

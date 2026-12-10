@@ -72,11 +72,13 @@
                                                     <x-confirm :action="route('recon.payment', $payment)" title="Cocokkan dengan mutasi" trigger="Cocokkan" trigger-variant="soft" :fields="['action' => 'match']" reason="note" reason-label="Catatan (wajib jika nominal berbeda)" :reason-required="false" confirm="Cocokkan">
                                                         <span class="block">Pilih mutasi GoPay untuk pembayaran {{ rupiah($payment->amount) }} pukul {{ wib_time($payment->confirmed_at) }}. Kekurangan dana bisa diusulkan sebagai TANPA_DANA.</span>
                                                         <label class="form-label mt-3" for="mut-{{ $payment->id }}">Mutasi</label>
-                                                        <select id="mut-{{ $payment->id }}" name="mutation_id" class="form-control" required>
+                                                        <x-select-shell :button-id="'mut-'.$payment->id">
+                                                        <select id="mut-{{ $payment->id }}-native" name="mutation_id" x-ref="native" class="select-native" tabindex="-1" aria-hidden="true" required>
                                                             @foreach ($candidates->sortBy(fn ($m) => [$m->amount !== $payment->amount, $m->occurred_at]) as $candidate)
                                                                 <option value="{{ $candidate->id }}">{{ rupiah($candidate->amount) }}{{ $candidate->occurred_at ? ' · '.wib_time($candidate->occurred_at) : '' }}{{ $candidate->merchant_ref ? ' · '.$candidate->merchant_ref : '' }}{{ $candidate->amount !== $payment->amount ? ' · nominal beda' : '' }}</option>
                                                             @endforeach
                                                         </select>
+                                                        </x-select-shell>
                                                     </x-confirm>
                                                 @endif
                                                 <x-confirm :action="route('recon.payment', $payment)" title="Tandai tanpa mutasi?" variant="danger" trigger="Tanpa mutasi" trigger-variant="text" :fields="['action' => 'no_mutation']" reason="note" reason-label="Catatan pemeriksaan" confirm="Tandai">
