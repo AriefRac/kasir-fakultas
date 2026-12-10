@@ -18,13 +18,14 @@
 
 <div x-data="sidebar" @class(['flex min-h-screen', 'lg:h-dvh lg:overflow-hidden' => $bleed])>
     @include('partials.sidebar')
+    @include('partials.bottom-nav')
 
     <div class="flex min-w-0 flex-1 flex-col lg:py-3 lg:pr-3">
         <div @class([
             'flex flex-1 flex-col bg-page p-3 sm:p-4 lg:rounded-shell lg:p-5',
             'min-h-0 lg:h-[calc(100dvh-1.5rem)] lg:flex-none' => $bleed,
         ])>
-            <main id="main" tabindex="-1" @class(['flex-1 focus:outline-none', 'min-h-0' => $bleed])>
+            <main id="main" tabindex="-1" @class(['flex-1 focus:outline-none max-md:pb-[calc(4.5rem+env(safe-area-inset-bottom))]', 'min-h-0' => $bleed])>
                 @unless ($bleed)
                     @include('partials.flash')
                 @endunless

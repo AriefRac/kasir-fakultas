@@ -76,4 +76,29 @@ return [
             ['label' => 'Laporan', 'route' => 'reports.index', 'icon' => 'chart-column', 'active' => 'reports.*'],
         ],
     ],
+
+    /*
+    | Menu bawah HP (partials/bottom-nav): 4 item per peran, item kelima "Lainnya"
+    | membuka laci sidebar. Format item sama dengan sidebar.
+    */
+    'mobile' => [
+        'admin' => [
+            ['label' => 'Dashboard', 'route' => 'dashboard', 'icon' => 'layout-dashboard', 'active' => 'dashboard'],
+            ['label' => 'Transaksi', 'route' => 'transactions.index', 'icon' => 'receipt-text', 'active' => 'transactions.*'],
+            ['label' => 'Stok', 'route' => 'stock.index', 'icon' => 'package', 'active' => 'stock.*'],
+            ['label' => 'Pencairan', 'route' => 'payouts.index', 'icon' => 'calendar-days', 'active' => 'payouts.*'],
+        ],
+        'dosen' => [
+            ['label' => 'Persetujuan', 'route' => 'approvals.index', 'icon' => 'inbox', 'active' => 'approvals.*', 'badge' => 'approvals'],
+            ['label' => 'Dashboard', 'route' => 'dashboard', 'icon' => 'layout-dashboard', 'active' => 'dashboard'],
+            ['label' => 'Transaksi', 'route' => 'transactions.index', 'icon' => 'receipt-text', 'active' => 'transactions.*'],
+            ['label' => 'Stok', 'route' => 'stock.index', 'icon' => 'package', 'active' => 'stock.*'],
+        ],
+        'kasir' => [
+            ['label' => 'Kasir', 'route' => 'pos.index', 'icon' => 'shopping-cart', 'active' => 'pos.*'],
+            ['label' => 'Riwayat', 'route' => 'transactions.index', 'icon' => 'receipt-text', 'active' => 'transactions.*'],
+            ['label' => 'Stok', 'route' => 'stock.index', 'icon' => 'package', 'active' => 'stock.*'],
+            ['label' => 'Laporan', 'route' => 'reports.index', 'icon' => 'chart-column', 'active' => 'reports.*'],
+        ],
+    ],
 ];
