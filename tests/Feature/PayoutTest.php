@@ -185,8 +185,10 @@ it('pays suppliers for approved stock loss and reduces manager income', function
     $period = app(PayoutService::class)->generate(Carbon::parse('2026-10-23 00:05'));
 
     $supplier = $period->supplierPayouts()->with('lines')->firstOrFail();
-    expect($supplier->net)->toBe(8500)
+    expect($opname->lines()->firstOrFail()->supplier_net_snapshot)->toBe(4250)
+        ->and($supplier->net)->toBe(8500)
         ->and($supplier->lines->map(fn ($line) => $line->source)->all())->toBe([PayoutLineSource::StockLoss])
+        ->and($supplier->lines->first()->amount)->toBe(2 * 4250)
         ->and($period->managerPayout()->value('deductions'))->toBe(8500)
         ->and($period->summary['manager_income'])->toBe(-8500)
         ->and($period->summary['balanced'])->toBeTrue();

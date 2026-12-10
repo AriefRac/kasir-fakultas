@@ -81,7 +81,7 @@
 
             @case('opname')
                 @forelse ($items['opname'] as $opname)
-                    @php $loss = $opname->lines->where('difference', '<', 0)->sum(fn ($l) => -$l->difference * $l->purchase_price_snapshot); @endphp
+                    @php $loss = $opname->lines->where('difference', '<', 0)->sum(fn ($l) => -$l->difference * $l->supplier_net_snapshot); @endphp
                     <x-card>
                         <div class="flex flex-wrap items-start justify-between gap-4">
                             <div>

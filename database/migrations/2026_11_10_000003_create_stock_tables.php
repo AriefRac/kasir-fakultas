@@ -42,7 +42,7 @@ return new class extends Migration
             $table->integer('system_qty');
             $table->integer('counted_qty');
             $table->integer('difference');
-            $table->unsignedBigInteger('purchase_price_snapshot');
+            $table->unsignedBigInteger('supplier_net_snapshot');
             $table->foreignId('payout_period_id')->nullable()->constrained()->nullOnDelete();
             $table->timestamps();
         });

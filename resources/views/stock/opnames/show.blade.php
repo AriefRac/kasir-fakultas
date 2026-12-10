@@ -1,4 +1,4 @@
-@php $canSeeCost = Gate::allows('view-cost'); $loss = $opname->lines->where('difference', '<', 0)->sum(fn ($l) => -$l->difference * $l->purchase_price_snapshot); @endphp
+@php $canSeeCost = Gate::allows('view-cost'); $loss = $opname->lines->where('difference', '<', 0)->sum(fn ($l) => -$l->difference * $l->supplier_net_snapshot); @endphp
 <x-layouts.app :title="'Opname '.$opname->code">
     <x-page-header :title="'Opname '.$opname->code" :subtitle="$opname->showcase->name.' · diinput '.$opname->counter->name.' ('.$opname->counter_role->label().'), '.wib_datetime($opname->created_at)" :back="route('stock.opnames.index')">
         <x-slot:actions><x-status :value="$opname->status" /></x-slot:actions>
@@ -24,7 +24,7 @@
                         <td class="td td-num">
                             @if ($line->difference < 0)<x-chip tone="danger">{{ $line->difference }}</x-chip>@elseif ($line->difference > 0)<span>+{{ $line->difference }}</span>@else<span class="text-ink-3">0</span>@endif
                         </td>
-                        @if ($canSeeCost)<td class="td td-num">{{ $line->difference < 0 ? rupiah(-$line->difference * $line->purchase_price_snapshot) : '-' }}</td>@endif
+                        @if ($canSeeCost)<td class="td td-num">{{ $line->difference < 0 ? rupiah(-$line->difference * $line->supplier_net_snapshot) : '-' }}</td>@endif
                     </tr>
                 @endforeach
             </tbody>

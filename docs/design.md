@@ -1403,7 +1403,7 @@ Hanya route domain; route auth (`masuk`, `keluar`, `password`), `/`, `portal`, d
    - Nilai sel yang diawali `=`, `+`, `-`, `@` tidak dieksekusi (hanya disimpan sebagai teks di `raw_data`). Saat diekspor ulang ke CSV laporan, nilai itu diberi prefix `'` untuk mencegah formula injection.
 4. **Laptop mati sebelum struk tampil:** kasir mengecek riwayat dan membuat ulang transaksi dengan `note`. **Risiko:** jika transaksi pertama ternyata sudah tersimpan, akan ada dua transaksi untuk satu mutasi, dan stok terpotong dua kali. Ini terdeteksi saat rekonsiliasi (satu pembayaran tersisa `unreconciled` → `no_mutation`) dan diselesaikan lewat TANPA_DANA + koreksi stok lewat opname. Tanpa nomor referensi, sistem tidak bisa menolaknya di awal.
 5. **Penyesuaian negatif:** `PayoutService::addAdjustment` melempar `ValidationException` jika `net` supplier menjadi < 0. Hal yang sama dicek ulang saat hitung ulang dan saat pengajuan, karena TANPA_DANA tidak memengaruhi `net` supplier, tetapi penghapusan transaksi dari periode bisa.
-6. **Opname minus (D1):** ganti rugi ke supplier = `|difference| × supplier_net_snapshot`, dibebankan ke pengelola di periode saat opname disetujui. **Perlu konfirmasi** (§14).
+6. **Opname minus (D1):** ganti rugi ke supplier = `|difference| × supplier_net_snapshot`, dibebankan ke pengelola di periode saat opname disetujui. Dasar 85% (hak supplier) diputuskan pengguna 10 Des 2026 (Q2): supplier menerima sama seperti jika barang itu terjual.
 7. **Perubahan komisi saat checkout terbuka:** checkout yang sudah `open` memakai `commission_bp` yang terkunci saat Bayar (D2).
 8. **Data uang:** semua integer; tidak ada float di perhitungan. Transaksi `paid` dan pencairan `approved` tidak di-update.
 
@@ -1434,6 +1434,6 @@ Pest, SQLite in-memory. Milestone dianggap selesai jika AC-nya punya test yang l
 | # | Pertanyaan | Dampak jika belum dijawab |
 |---|---|---|
 | Q1 | Contoh **CSV asli GoPay Merchant**: nama kolom, format tanggal, apakah waktunya waktu transaksi atau settlement, nominal bruto atau netto (PRD 13.2 no. 1) | Pemetaan default dan toleransi waktu masih tebakan; TD-2 belum teruji dengan data nyata |
-| Q2 | Dasar nilai ganti rugi **opname minus** (D1): `supplier_net_unit` (85%, usulan dokumen ini) atau `base_selling_price` (100%)? | Kolom `supplier_net_snapshot` dan rumus `stock_loss`. PRD 5.2 perlu menambahkan komponen ini ke pendapatan pengelola |
+| Q2 | ~~Dasar nilai ganti rugi **opname minus** (D1): `supplier_net_unit` (85%) atau `base_selling_price` (100%)?~~ **Terjawab 10 Des 2026: `supplier_net_unit` (85%).** | Kolom `supplier_net_snapshot` dan rumus `stock_loss`. PRD 5.2 perlu menambahkan komponen ini ke pendapatan pengelola |
 | Q3 | Izin menghapus `tests/Feature/RefundTest.php` | Diperlukan di tahap tasks |
 | Q4 | Toleransi waktu default 10 menit cukup kecil untuk menghindari klaster panjang saat ramai? | Bisa diturunkan lewat `recon_time_tolerance_minutes` setelah melihat CSV asli |

@@ -181,7 +181,7 @@ class PayoutService
             }
 
             foreach ($losses as $loss) {
-                $compensation = -$loss->difference * $loss->purchase_price_snapshot;
+                $compensation = -$loss->difference * $loss->supplier_net_snapshot;
                 $supplierId = $loss->placement->product->supplier_id;
                 $supplierBucket($supplierId);
                 $label = 'Selisih opname '.$loss->opname->code.' · '.$loss->placement->product->name.' × '.(-$loss->difference);

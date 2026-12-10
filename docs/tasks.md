@@ -162,7 +162,7 @@ Task 8 tidak bergantung pada task lain selain 0, jadi bisa dikerjakan kapan saja
   - tes: `tests/Feature/PayoutTest.php`: penyesuaian negatif yang membuat net supplier < 0 → 422 dan tidak tersimpan; tepat 0 diterima; penyesuaian tetap ada setelah hitung ulang; diimbangi di baris pengelola (D12); pengecekan ulang saat `submit`.
   - kode: `app/Services/PayoutService.php` (`addAdjustment`, `recalculate`, `submit`), `PayoutController`.
 
-- [ ] **13. Ganti rugi opname minus dengan dasar hak supplier** — **menunggu jawaban Q2** (D1; design §7.3 `stock_opname_lines`, §12 no. 6)
+- [x] **13. Ganti rugi opname minus dengan dasar hak supplier** — Q2 terjawab 10 Des 2026: hak supplier (85%) (D1; design §7.3 `stock_opname_lines`, §12 no. 6)
   - tes: `tests/Feature/StockTest.php`: opname disetujui dengan selisih −2 menyimpan `supplier_net_snapshot`; `tests/Feature/PayoutTest.php`: baris `stock_loss` = 2 × hak supplier per unit di supplier (+) dan pengelola (−), invarian seimbang.
   - kode: migrasi `000003` (`purchase_price_snapshot` → `supplier_net_snapshot`), `app/Models/StockOpnameLine.php`, `app/Services/StockService.php`, `PayoutService`, view `stock/opnames/show`.
   - Jika Q2 memilih 100% harga dasar, nama kolom dan nilai di tes diganti; struktur task tetap.
@@ -206,6 +206,6 @@ Task 8 tidak bergantung pada task lain selain 0, jadi bisa dikerjakan kapan saja
 | Pertanyaan | Task terdampak | Bisa mulai tanpa jawaban? |
 |---|---|---|
 | Q1 contoh CSV asli GoPay | 9, 10 | Ya, dengan fixture sintetis; pemetaan default disesuaikan setelah file asli ada |
-| Q2 dasar ganti rugi opname | 13 | Tidak; task lain tidak terhambat |
+| Q2 dasar ganti rugi opname | 13 | Terjawab 10 Des 2026: hak supplier (85%) |
 | Q3 izin hapus `RefundTest.php` | 1 | Tidak; dibutuhkan sebelum task 1 selesai |
 | Q4 toleransi waktu | 8, 10 | Ya; nilai default 10 menit bisa diubah lewat pengaturan |

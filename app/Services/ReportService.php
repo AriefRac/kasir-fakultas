@@ -174,7 +174,7 @@ class ReportService
         $mdr = (int) $items->pluck('transaction')->unique('id')->sum(fn ($t) => Money::percentOf($t->total, $mdrBp));
         $unfunded = (int) UnfundedClaim::query()->where('status', ClaimStatus::Approved)->whereBetween('decided_at', [$from, $to])->sum('amount');
         $stockLoss = (int) StockOpnameLine::query()->where('difference', '<', 0)->whereHas('opname', fn ($q) => $q->where('status', OpnameStatus::Approved)->whereBetween('approved_at', [$from, $to]))
-            ->get()->sum(fn ($l) => -$l->difference * $l->purchase_price_snapshot);
+            ->get()->sum(fn ($l) => -$l->difference * $l->supplier_net_snapshot);
         $transferFees = (int) Payout::query()->whereBetween('paid_at', [$from, $to])->sum('transfer_fee');
 
         $commission = (int) $productRows->sum('commission_total');
