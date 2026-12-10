@@ -20,8 +20,10 @@ use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
 
 /**
- * Data demo mengikuti contoh PRD 5.3–5.4: Risoles, Donat, Es Teh Botol (Rak Umum & Kulkas), Brownies,
- * plus beberapa transaksi beberapa hari terakhir.
+ * Data demo mengikuti contoh PRD 5.3–5.4. Minggu pencairan terakhir yang sudah lewat cutoff Jumat
+ * berisi penjualan contoh PRD 5.4 (Risoles 100, Es Teh 50 kulkas + 30 rak, Brownies 50), sehingga
+ * setelah pembayarannya direkonsiliasi draf pencairannya sama dengan PRD 5.4. Minggu berjalan berisi
+ * beberapa transaksi tambahan.
  */
 class DemoSeeder extends Seeder
 {
@@ -52,13 +54,17 @@ class DemoSeeder extends Seeder
         ];
 
         $catalog = [
-            ['PRD-001', 'Risoles', 'A', 5000, 'Makanan', [$rak]],
+            ['PRD-001', 'Risoles', 'A', 7000, 'Makanan', [$rak]],
             ['PRD-002', 'Donat', 'A', 2500, 'Makanan', [$rak]],
             ['PRD-003', 'Es Teh Botol', 'B', 4000, 'Minuman', [$rak, $kulkas]],
-            ['PRD-004', 'Brownies', 'C', 8000, 'Makanan', [$rak]],
+            ['PRD-004', 'Brownies', 'C', 10000, 'Makanan', [$rak]],
             ['PRD-005', 'Air Mineral 600 ml', 'B', 3000, 'Minuman', [$rak, $kulkas]],
             ['PRD-006', 'Pisang Goreng', 'A', 2000, 'Makanan', [$rak]],
         ];
+
+        $realNow = Carbon::now()->copy();
+        $cutoff = $realNow->isFriday() ? $realNow->copy()->startOfDay() : $realNow->copy()->previous(Carbon::FRIDAY);
+        $exampleStart = $cutoff->copy()->subDays(7);
 
         $placements = [];
         foreach ($catalog as [$code, $name, $supplierKey, $price, $category, $showcases]) {
@@ -75,27 +81,38 @@ class DemoSeeder extends Seeder
                 $placements[$code.'@'.$showcase->code] = $product->placements()->create([
                     'showcase_id' => $showcase->id,
                     'stock' => 0,
-                    'starts_at' => now()->subDays(14),
+                    'starts_at' => $exampleStart->copy()->subDays(7),
                     'status' => PlacementStatus::Active,
                     'created_by' => $admin->id,
                 ]);
             }
         }
 
-        $realNow = Carbon::now()->copy();
-
-        // Barang masuk seminggu lalu.
-        Carbon::setTestNow($realNow->copy()->subDays(8)->setTime(8, 0));
+        // Barang masuk di awal minggu contoh: cukup untuk minggu contoh dan minggu berjalan.
+        $receivedQty = ['PRD-001@RAK-UMUM' => 160, 'PRD-003@KULKAS' => 80, 'PRD-003@RAK-UMUM' => 60, 'PRD-004@RAK-UMUM' => 80];
+        Carbon::setTestNow($exampleStart->copy()->setTime(7, 30));
         foreach ($suppliers as $supplier) {
             $lines = collect($placements)
                 ->filter(fn (Placement $p) => $p->product->supplier_id === $supplier->id)
-                ->map(fn (Placement $p) => ['placement_id' => $p->id, 'qty' => $p->showcase->isCold() ? 24 : 60])
+                ->map(fn (Placement $p, string $key) => ['placement_id' => $p->id, 'qty' => $receivedQty[$key] ?? ($p->showcase->isCold() ? 24 : 60)])
                 ->values()
                 ->all();
             $stock->receive($supplier, $lines, $kasir, 'Titip mingguan');
         }
 
-        // Transaksi beberapa hari terakhir.
+        // Minggu contoh PRD 5.4 (periode pencairan terakhir yang sudah lewat cutoff):
+        // Risoles 100, Es Teh kulkas 50 + rak umum 30, Brownies 50, tersebar di 25 transaksi.
+        for ($i = 0; $i < 25; $i++) {
+            $basket = array_filter([
+                ['PRD-001@RAK-UMUM', $i < 20 ? 5 : 0],
+                ['PRD-003@KULKAS', 2],
+                ['PRD-003@RAK-UMUM', $i < 15 ? 2 : 0],
+                ['PRD-004@RAK-UMUM', 2],
+            ], fn (array $line): bool => $line[1] > 0);
+            $this->sell($checkout, $kasir, $placements, $basket, $exampleStart->copy()->addDays($i % 7)->setTime(9, 0)->addMinutes(($i * 37) % 480));
+        }
+
+        // Minggu berjalan (setelah cutoff): belum masuk pencairan mana pun.
         $baskets = [
             [['PRD-001@RAK-UMUM', 2], ['PRD-003@KULKAS', 1]],
             [['PRD-002@RAK-UMUM', 3]],
@@ -103,24 +120,28 @@ class DemoSeeder extends Seeder
             [['PRD-003@RAK-UMUM', 2], ['PRD-006@RAK-UMUM', 2]],
             [['PRD-001@RAK-UMUM', 1], ['PRD-002@RAK-UMUM', 1], ['PRD-003@KULKAS', 1]],
         ];
-        for ($daysAgo = 6; $daysAgo >= 0; $daysAgo--) {
+        for ($day = $cutoff->copy(); $day->lte($realNow); $day->addDay()) {
             foreach ($baskets as $i => $basket) {
-                if (($daysAgo + $i) % 3 === 0 && $daysAgo > 0) {
-                    continue;
-                }
-                $cashier = $i === 4 ? $admin : $kasir;
-                $at = $realNow->copy()->subDays($daysAgo)->setTime(9 + $i * 2, 10 + $i * 7);
+                $at = $day->copy()->setTime(9 + $i * 2, 10 + $i * 7);
                 if ($at->gt($realNow)) {
                     continue;
                 }
-                Carbon::setTestNow($at);
-                $items = array_map(fn ($line) => ['placement_id' => $placements[$line[0]]->id, 'qty' => $line[1]], $basket);
-                $open = $checkout->open($cashier, $items);
-                $checkout->confirm($open, $cashier, PaymentMode::Exact);
+                $this->sell($checkout, $i === 4 ? $admin : $kasir, $placements, $basket, $at);
             }
         }
 
         Carbon::setTestNow();
+    }
+
+    /**
+     * @param  array<string, Placement>  $placements
+     * @param  array<int, array{0: string, 1: int}>  $basket
+     */
+    private function sell(CheckoutService $checkout, User $cashier, array $placements, array $basket, Carbon $at): void
+    {
+        Carbon::setTestNow($at);
+        $items = array_values(array_map(fn (array $line): array => ['placement_id' => $placements[$line[0]]->id, 'qty' => $line[1]], $basket));
+        $checkout->confirm($checkout->open($cashier, $items), $cashier, PaymentMode::Exact);
     }
 
     private function supplier(string $code, string $name, SupplierType $type, ?string $identity, string $bank, string $account, string $holder): Supplier
