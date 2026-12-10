@@ -1,10 +1,10 @@
 @php
     $isKasir = auth()->user()->isKasir();
     $descriptions = [
-        'LAP-01' => $isKasir ? 'Transaksi yang Anda layani: item, showcase, harga jual, total, no. referensi.' : 'Per transaksi dan item, bisa difilter per kasir.',
-        'LAP-02' => 'Markup dan biaya showcase per produk/supplier, dikurangi MDR, TANPA_DANA, kehilangan stok, biaya transfer.',
-        'LAP-03' => 'Per penerima dengan cek invarian, penyesuaian, rekening berubah, dan tanda tangan.',
-        'LAP-04' => 'Slip per supplier: qty terjual, hak, potongan, penyesuaian, saldo terbawa.',
+        'LAP-01' => $isKasir ? 'Transaksi yang Anda layani: item, showcase, harga jual akhir, total, status.' : 'Per transaksi dan item dengan harga jual akhir, bisa difilter per kasir.',
+        'LAP-02' => 'Per produk/supplier: harga jual dasar, komisi, biaya dingin, lalu dikurangi MDR, TANPA_DANA, ganti rugi opname, biaya transfer.',
+        'LAP-03' => 'Per penerima dengan rekening/e-wallet, cek invarian, penyesuaian, rekening berubah, dan tanda tangan.',
+        'LAP-04' => 'Slip per supplier: penjualan dasar, potongan komisi, hak bersih, penyesuaian, diterima.',
         'LAP-08' => 'Transaksi vs mutasi: cocok, tanpa mutasi, dana belum teridentifikasi, dan tanda LAP-08.',
         'LAP-09' => 'Isi audit log (CSV saja).',
     ];

@@ -123,7 +123,7 @@ class ReportService
             'columns' => [
                 'number' => ['No. transaksi', 'text'], 'paid_at' => ['Waktu', 'datetime'], 'cashier' => ['Kasir', 'text'],
                 'item' => ['Item', 'text'], 'showcase' => ['Showcase', 'text'], 'qty' => ['Qty', 'int'],
-                'price' => ['Harga jual', 'money'], 'subtotal' => ['Subtotal', 'money'], 'status' => ['Status', 'text'],
+                'price' => ['Harga jual akhir', 'money'], 'subtotal' => ['Subtotal', 'money'], 'status' => ['Status', 'text'],
             ],
             'rows' => $rows,
             'totals' => ['number' => 'Total', 'qty' => $items->sum('qty'), 'subtotal' => $items->sum('subtotal')],
@@ -140,6 +140,10 @@ class ReportService
     }
 
     /**
+     * LAP-02 Margin Pengelola (PRD 7.1): satu baris per produk × supplier × harga (harga jual dasar,
+     * komisi per unit, total komisi, biaya dingin terpisah), lalu baris pengurang margin
+     * (MDR, TANPA_DANA, ganti rugi selisih opname, biaya transfer) agar CSV juga memuat margin bersih.
+     *
      * @param  array<string, mixed>  $filters
      * @return array<string, mixed>
      */
@@ -150,49 +154,67 @@ class ReportService
         $items = TransactionItem::query()->with('supplier', 'transaction')
             ->whereHas('transaction', fn ($q) => $q->whereBetween('paid_at', [$from, $to]))->get();
 
+        /** @var array<string, array{product: string, supplier: string, qty: int, base_price: int, commission_unit: int, commission_total: int, cold_total: int}> $groups */
         $groups = [];
         foreach ($items as $item) {
-            $key = $item->product_id.'|'.$item->supplier_id.'|'.$item->supplier_net_unit.'|'.$item->commission_unit;
-            $groups[$key] ??= ['product' => $item->product_name, 'supplier' => $item->supplier->name, 'qty' => 0, 'purchase_price' => $item->supplier_net_unit, 'markup_unit' => $item->commission_unit, 'markup_total' => 0, 'cold_total' => 0];
+            $key = $item->product_id.'|'.$item->supplier_id.'|'.$item->base_selling_price.'|'.$item->commission_unit;
+            $groups[$key] ??= [
+                'product' => $item->product_name, 'supplier' => $item->supplier->name, 'qty' => 0,
+                'base_price' => $item->base_selling_price, 'commission_unit' => $item->commission_unit, 'commission_total' => 0, 'cold_total' => 0,
+            ];
             $groups[$key]['qty'] += $item->qty;
-            $groups[$key]['markup_total'] += $item->commission_unit * $item->qty;
+            $groups[$key]['commission_total'] += $item->commission_unit * $item->qty;
             $groups[$key]['cold_total'] += $item->cold_fee * $item->qty;
         }
-        $rows = collect($groups)->map(fn (array $g) => $g + [
-            'net' => $g['markup_total'] + $g['cold_total'],
-        ])->sortBy('product')->values()->all();
+        $productRows = collect($groups)->map(fn (array $g): array => $g + [
+            'margin' => $g['commission_total'] + $g['cold_total'],
+        ])->sortBy(fn (array $g): string => $g['product'].'|'.$g['supplier'])->values();
 
         $mdrBp = $this->settings->int('mdr_bp');
-        $mdr = $items->pluck('transaction')->unique('id')->sum(fn ($t) => Money::percentOf($t->total, $mdrBp));
+        $mdr = (int) $items->pluck('transaction')->unique('id')->sum(fn ($t) => Money::percentOf($t->total, $mdrBp));
         $unfunded = (int) UnfundedClaim::query()->where('status', ClaimStatus::Approved)->whereBetween('decided_at', [$from, $to])->sum('amount');
-        $stockLoss = StockOpnameLine::query()->where('difference', '<', 0)->whereHas('opname', fn ($q) => $q->where('status', OpnameStatus::Approved)->whereBetween('approved_at', [$from, $to]))
+        $stockLoss = (int) StockOpnameLine::query()->where('difference', '<', 0)->whereHas('opname', fn ($q) => $q->where('status', OpnameStatus::Approved)->whereBetween('approved_at', [$from, $to]))
             ->get()->sum(fn ($l) => -$l->difference * $l->purchase_price_snapshot);
         $transferFees = (int) Payout::query()->whereBetween('paid_at', [$from, $to])->sum('transfer_fee');
 
-        $markupNet = collect($rows)->sum('markup_total');
-        $coldNet = collect($rows)->sum('cold_total');
-        $netMargin = $markupNet + $coldNet - $mdr - $unfunded - $stockLoss - $transferFees;
+        $commission = (int) $productRows->sum('commission_total');
+        $cold = (int) $productRows->sum('cold_total');
+        $netMargin = $commission + $cold - $mdr - $unfunded - $stockLoss - $transferFees;
+
+        $deductions = [
+            'MDR QRIS' => $mdr,
+            'Kerugian TANPA_DANA' => $unfunded,
+            'Ganti rugi selisih opname' => $stockLoss,
+            'Biaya transfer' => $transferFees,
+        ];
+        $rows = $productRows->all();
+        foreach ($deductions as $label => $amount) {
+            $rows[] = [
+                'product' => $label, 'supplier' => null, 'qty' => null, 'base_price' => null,
+                'commission_unit' => null, 'commission_total' => null, 'cold_total' => null, 'margin' => -$amount,
+            ];
+        }
 
         return $this->report('LAP-02', [
             'columns' => [
                 'product' => ['Produk', 'text'], 'supplier' => ['Supplier', 'text'], 'qty' => ['Qty', 'int'],
-                'purchase_price' => ['Hak supplier/unit', 'money'], 'markup_unit' => ['Komisi/unit', 'money'], 'markup_total' => ['Total komisi', 'money'],
-                'cold_total' => ['Biaya showcase', 'money'], 'net' => ['Bersih', 'money'],
+                'base_price' => ['Harga jual dasar', 'money'], 'commission_unit' => ['Komisi/unit', 'money'], 'commission_total' => ['Total komisi', 'money'],
+                'cold_total' => ['Biaya dingin', 'money'], 'margin' => ['Margin', 'money'],
             ],
             'rows' => $rows,
             'totals' => [
-                'product' => 'Total', 'qty' => collect($rows)->sum('qty'), 'markup_total' => collect($rows)->sum('markup_total'),
-                'cold_total' => collect($rows)->sum('cold_total'), 'net' => collect($rows)->sum('net'),
+                'product' => 'Margin bersih', 'qty' => (int) $productRows->sum('qty'), 'commission_total' => $commission,
+                'cold_total' => $cold, 'margin' => $netMargin,
             ],
             'meta' => ['Periode' => wib_date($from).' – '.wib_date($to)],
             'sections' => [[
                 'title' => 'Margin bersih',
                 'items' => [
-                    'Komisi bersih' => rupiah($markupNet),
-                    'Biaya showcase bersih' => rupiah($coldNet),
+                    'Total komisi' => rupiah($commission),
+                    'Biaya dingin' => rupiah($cold),
                     'MDR QRIS' => rupiah(-$mdr),
                     'Kerugian TANPA_DANA' => rupiah(-$unfunded),
-                    'Kehilangan stok (selisih opname)' => rupiah(-$stockLoss),
+                    'Ganti rugi selisih opname' => rupiah(-$stockLoss),
                     'Biaya transfer' => rupiah(-$transferFees),
                     'Margin bersih' => rupiah($netMargin),
                 ],
@@ -231,11 +253,13 @@ class ReportService
         $sections = [[
             'title' => 'Cek invarian',
             'items' => [
-                'QRIS masuk (bersih)' => rupiah($s['qris_in'] ?? 0),
-                'Dana tersedia' => rupiah($s['left'] ?? 0),
+                'QRIS masuk (bersih)' => rupiah($s['left'] ?? 0),
+                'Diterima supplier' => rupiah($s['supplier_net'] ?? 0),
+                'Pendapatan pengelola' => rupiah($s['manager_income'] ?? 0),
                 'Diterima supplier + pengelola' => rupiah($s['right'] ?? 0),
                 'Status' => ($s['balanced'] ?? false) ? 'Seimbang' : 'TIDAK SEIMBANG',
                 'Komisi / biaya dingin' => rupiah($s['commission'] ?? 0).' / '.rupiah($s['cold_fee'] ?? 0),
+                'MDR / TANPA_DANA' => rupiah($s['mdr'] ?? 0).' / '.rupiah($s['unfunded'] ?? 0),
                 'Transaksi masuk / ditahan' => ($s['transactions'] ?? 0).' / '.($s['held'] ?? 0),
                 'TANPA_DANA / ditandai LAP-08' => ($s['unfunded_count'] ?? 0).' / '.($s['flagged'] ?? 0),
             ],
@@ -249,7 +273,7 @@ class ReportService
 
         return $this->report('LAP-03', [
             'columns' => [
-                'type' => ['Jenis', 'text'], 'name' => ['Penerima', 'text'], 'bank' => ['Rekening', 'text'], 'bank_changed' => ['Rek. berubah', 'bool'],
+                'type' => ['Jenis', 'text'], 'name' => ['Penerima', 'text'], 'bank' => ['Rekening / e-wallet', 'text'], 'bank_changed' => ['Rek. berubah', 'bool'],
                 'gross' => ['Kotor', 'money'], 'deductions' => ['Potongan', 'money'], 'adjustments' => ['Penyesuaian', 'money'],
                 'amount' => ['Diterima', 'money'],
                 'status' => ['Status', 'text'], 'paid_at' => ['Tgl bayar', 'datetime'],
@@ -284,37 +308,51 @@ class ReportService
 
         $itemIds = $payout->lines->where('source', PayoutLineSource::BaseSales)->pluck('reference_id');
         $items = TransactionItem::query()->whereIn('id', $itemIds)->get();
-        $rows = $items->groupBy(fn ($i) => $i->product_name.'|'.$i->showcase_name.'|'.$i->supplier_net_unit)->map(fn ($group) => [
+        $rows = $items->groupBy(fn ($i) => $i->product_name.'|'.$i->showcase_name.'|'.$i->base_selling_price.'|'.$i->commission_unit)->map(fn ($group) => [
             'product' => $group->first()->product_name,
             'showcase' => $group->first()->showcase_name.($group->first()->is_cold ? ' (dingin)' : ''),
-            'qty' => $group->sum('qty'),
-            'purchase_price' => $group->first()->supplier_net_unit,
-            'amount' => $group->sum(fn ($i) => $i->supplier_net_unit * $i->qty),
-        ])->sortBy('product')->values()->all();
+            'qty' => (int) $group->sum('qty'),
+            'base_price' => $group->first()->base_selling_price,
+            'base_total' => (int) $group->sum(fn ($i) => $i->base_selling_price * $i->qty),
+            'commission' => -(int) $group->sum(fn ($i) => $i->commission_unit * $i->qty),
+            'amount' => (int) $group->sum(fn ($i) => $i->supplier_net_unit * $i->qty),
+        ])->sortBy(fn (array $row): string => $row['product'].'|'.$row['showcase'])->values()->all();
 
         foreach ($payout->lines->whereNotIn('source', [PayoutLineSource::BaseSales, PayoutLineSource::Commission]) as $line) {
-            $rows[] = ['product' => $line->source->label(), 'showcase' => $line->description, 'qty' => null, 'purchase_price' => null, 'amount' => $line->amount];
+            $rows[] = ['product' => $line->source->label(), 'showcase' => $line->description, 'qty' => null, 'base_price' => null, 'base_total' => null, 'commission' => null, 'amount' => $line->amount];
         }
+
+        $baseSales = (int) $payout->lines->where('source', PayoutLineSource::BaseSales)->sum('amount');
+        $stockLoss = (int) $payout->lines->where('source', PayoutLineSource::StockLoss)->sum('amount');
+        $summary = [
+            'Total penjualan dasar' => rupiah($baseSales),
+            'Potongan komisi' => rupiah(-$payout->deductions),
+            'Hak bersih supplier' => rupiah($baseSales - $payout->deductions),
+        ];
+        if ($stockLoss !== 0) {
+            $summary['Ganti rugi selisih opname'] = rupiah($stockLoss);
+        }
+        $summary['Penyesuaian'] = rupiah($payout->adjustments);
+        $summary['Diterima'] = rupiah($payout->net);
 
         $bank = $period->isLocked() ? trim($payout->bank_name.' '.$payout->account_number.' a.n. '.$payout->account_holder) : ($supplier->bankAccount ? $supplier->bankAccount->bank_name.' '.$supplier->bankAccount->account_number.' a.n. '.$supplier->bankAccount->account_holder : '-');
 
         return $this->report('LAP-04', [
-            'columns' => ['product' => ['Produk / rincian', 'text'], 'showcase' => ['Showcase / keterangan', 'text'], 'qty' => ['Qty terjual', 'int'], 'purchase_price' => ['Hak supplier/unit', 'money'], 'amount' => ['Jumlah', 'money']],
+            'columns' => [
+                'product' => ['Produk / rincian', 'text'], 'showcase' => ['Showcase / keterangan', 'text'], 'qty' => ['Qty terjual', 'int'],
+                'base_price' => ['Harga jual dasar', 'money'], 'base_total' => ['Total penjualan dasar', 'money'],
+                'commission' => ['Potongan komisi', 'money'], 'amount' => ['Hak bersih', 'money'],
+            ],
             'rows' => $rows,
-            'totals' => ['product' => 'Diterima', 'amount' => $payout->net],
+            'totals' => ['product' => 'Diterima', 'qty' => (int) $items->sum('qty'), 'base_total' => $baseSales, 'commission' => -$payout->deductions, 'amount' => $payout->net],
             'meta' => $this->periodMeta($period) + [
                 'Supplier' => $supplier->code.' · '.$supplier->name,
-                'Rekening' => $bank,
+                'Rekening / e-wallet' => $bank,
                 'Status transfer' => $payout->net > 0 ? $payout->status->label().($payout->paid_at ? ', '.wib_datetime($payout->paid_at) : '') : 'Tidak ada transfer',
             ],
             'sections' => [[
                 'title' => 'Ringkasan',
-                'items' => [
-                    'Kotor (penjualan dasar + ganti rugi)' => rupiah($payout->gross),
-                    'Potongan komisi' => rupiah(-$payout->deductions),
-                    'Penyesuaian' => rupiah($payout->adjustments),
-                    'Diterima' => rupiah($payout->net),
-                ],
+                'items' => $summary,
             ]],
             'filterLabel' => $supplier->code,
             'date' => $period->pay_date,
@@ -345,7 +383,7 @@ class ReportService
 
             return [
                 'time' => $p->confirmed_at, 'number' => $t->number, 'cashier' => $t->cashier->name, 'amount' => $p->amount,
-                'reference' => null, 'status' => $p->recon_status->label(), 'mutation' => $p->mutation?->amount,
+                'reference' => $p->mutation?->merchant_ref, 'status' => $p->recon_status->label(), 'mutation' => $p->mutation?->amount,
                 'difference' => $p->mutation ? $p->mutation->amount - $p->amount : ($p->recon_status === ReconStatus::NoMutation ? -$p->amount : null),
                 'flags' => implode(', ', $flags),
             ];
@@ -368,7 +406,10 @@ class ReportService
             'totals' => ['time' => 'Total', 'amount' => $payments->sum('amount'), 'mutation' => collect($rows)->sum('mutation')],
             'meta' => [
                 'Periode' => wib_date($from).' – '.wib_date($to),
-                'Cocok / tanpa mutasi / belum dicek' => $payments->where('recon_status', ReconStatus::Matched)->count().' / '.$payments->where('recon_status', ReconStatus::NoMutation)->count().' / '.$payments->where('recon_status', ReconStatus::Unreconciled)->count(),
+                'Cocok / perlu tinjauan / tanpa mutasi / belum dicek' => implode(' / ', array_map(
+                    fn (ReconStatus $status): int => $payments->where('recon_status', $status)->count(),
+                    [ReconStatus::Matched, ReconStatus::NeedsReview, ReconStatus::NoMutation, ReconStatus::Unreconciled],
+                )),
             ],
             'filterLabel' => $from->format('Ymd').'-'.$to->format('Ymd'),
             'date' => $to,
