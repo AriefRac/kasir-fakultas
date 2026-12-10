@@ -120,7 +120,7 @@ class ReconciliationService
     /**
      * Mutasi tanpa transaksi = dana belum teridentifikasi: tidak dicairkan, bukan pendapatan (FR-REK-08).
      */
-    public function addUnidentified(ReconciliationDay $day, int $amount, ?string $time, ?string $reference, ?string $note, ?int $auditLogId, User $admin): BankMutation
+    public function addUnidentified(ReconciliationDay $day, int $amount, ?string $time, ?string $merchantRef, ?string $note, ?int $auditLogId, User $admin): BankMutation
     {
         $this->assertOpen($day);
         if ($auditLogId !== null && ! AuditLog::query()->whereKey($auditLogId)->where('action', 'pos.cancelled')->exists()) {
@@ -131,7 +131,8 @@ class ReconciliationService
             'date' => $day->date->toDateString(),
             'occurred_at' => $time ? Carbon::parse($day->date->toDateString().' '.$time) : null,
             'amount' => $amount,
-            'reference_number' => $reference,
+            'source' => BankMutation::SOURCE_MANUAL,
+            'merchant_ref' => $merchantRef,
             'status' => MutationStatus::Unidentified,
             'audit_log_id' => $auditLogId,
             'note' => $note,
@@ -139,7 +140,7 @@ class ReconciliationService
         ]);
         $this->audit->log('recon.unidentified_added', $mutation, null, [
             'amount' => $amount,
-            'reference' => $reference,
+            'merchant_ref' => $merchantRef,
             'cancellation_log' => $auditLogId,
             'note' => $note,
         ], $admin);

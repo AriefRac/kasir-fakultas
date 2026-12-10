@@ -93,12 +93,14 @@ Route::middleware(['auth', 'usable'])->group(function () {
         Route::middleware('role:admin,dosen')->group(function () {
             Route::get('/rekonsiliasi', [ReconciliationController::class, 'index'])->name('recon.index');
             Route::get('/rekonsiliasi/hari/{date}', [ReconciliationController::class, 'show'])->name('recon.show');
+            Route::get('/rekonsiliasi/impor/{import}', [ReconciliationController::class, 'showImport'])->name('recon.imports.show');
             Route::get('/kelebihan-bayar', [OverpaymentController::class, 'index'])->name('overpayments.index');
             Route::get('/pencairan', [PayoutController::class, 'index'])->name('payouts.index');
             Route::get('/pencairan/{period}', [PayoutController::class, 'show'])->name('payouts.show');
             Route::get('/pencairan/transfer/{payout}/bukti', [PayoutController::class, 'proof'])->name('payouts.proof');
         });
         Route::middleware('role:admin')->group(function () {
+            Route::post('/rekonsiliasi/impor', [ReconciliationController::class, 'import'])->name('recon.import');
             Route::post('/rekonsiliasi/hari/{date}/total-merchant', [ReconciliationController::class, 'merchantTotal'])->name('recon.merchant-total');
             Route::post('/rekonsiliasi/hari/{date}/tutup', [ReconciliationController::class, 'close'])->name('recon.close');
             Route::post('/rekonsiliasi/hari/{date}/buka', [ReconciliationController::class, 'reopen'])->name('recon.reopen');

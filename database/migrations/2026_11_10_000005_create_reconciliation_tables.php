@@ -8,6 +8,7 @@ return new class extends Migration
 {
     /**
      * Klaim TANPA_DANA dan rekonsiliasi QRIS (PRD 6.7, PLAN D4). Refund dihapus di PRD v2.0.
+     * Mutasi berasal dari impor CSV GoPay Merchant (`recon_imports`) atau input manual Admin (design §7.3).
      */
     public function up(): void
     {
@@ -37,12 +38,35 @@ return new class extends Migration
             $table->timestamps();
         });
 
+        Schema::create('recon_imports', function (Blueprint $table) {
+            $table->id();
+            $table->string('original_name');
+            $table->string('file_path');
+            $table->json('mapping');
+            $table->date('date_from')->nullable();
+            $table->date('date_to')->nullable();
+            $table->unsignedInteger('rows_total')->default(0);
+            $table->unsignedInteger('rows_new')->default(0);
+            $table->unsignedInteger('rows_duplicate')->default(0);
+            $table->unsignedInteger('rows_skipped')->default(0);
+            $table->json('skip_reasons')->nullable();
+            $table->unsignedInteger('matched_count')->default(0);
+            $table->unsignedInteger('review_count')->default(0);
+            $table->unsignedInteger('unidentified_count')->default(0);
+            $table->foreignId('imported_by')->constrained('users');
+            $table->timestamps();
+        });
+
         Schema::create('bank_mutations', function (Blueprint $table) {
             $table->id();
+            $table->foreignId('recon_import_id')->nullable()->constrained()->nullOnDelete();
+            $table->string('source', 10)->default('manual');
+            $table->string('row_hash', 64)->nullable()->unique();
             $table->date('date')->index();
             $table->timestamp('occurred_at')->nullable();
             $table->unsignedBigInteger('amount');
-            $table->string('reference_number', 40)->nullable();
+            $table->unsignedBigInteger('mdr_fee')->nullable();
+            $table->string('merchant_ref', 64)->nullable();
             $table->json('raw_data')->nullable();
             $table->foreignId('payment_id')->nullable()->unique()->constrained()->nullOnDelete();
             $table->string('status', 20);
@@ -56,6 +80,7 @@ return new class extends Migration
     public function down(): void
     {
         Schema::dropIfExists('bank_mutations');
+        Schema::dropIfExists('recon_imports');
         Schema::dropIfExists('reconciliation_days');
         Schema::dropIfExists('unfunded_claims');
     }

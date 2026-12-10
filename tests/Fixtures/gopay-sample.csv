@@ -1,0 +1,10 @@
+Waktu Transaksi,ID Transaksi,Nominal,Biaya MDR,Status,Catatan
+09/12/2026 10:15:30,GP-0001,15000,105,Berhasil,
+09/12/2026 10:20:00,GP-0002,"Rp 7.500",53,Berhasil,
+09/12/2026 11:00:00,GP-0003,20000,,Gagal,
+09/12/2026 23:59:59,"=HYPERLINK(""http://contoh.test"")",5000,,Berhasil,=1+1
+10/12/2026 00:00:10,+6281234,12000,,Berhasil,@SUM(A1)
+10/12/2026 08:00:00,-GP-0006,8000,,Berhasil,-2+3
+31/13/2026 10:00:00,GP-0007,9000,,Berhasil,
+10/12/2026 09:00:00,GP-0008,abc,,Berhasil,
+11/12/2026 13:45:00,GP-0009,30000,210,Berhasil,

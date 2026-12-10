@@ -15,7 +15,7 @@ use Illuminate\Validation\ValidationException;
 class Settings
 {
     /**
-     * Nilai bawaan (PRD 6.11, PLAN M3).
+     * Nilai bawaan (PRD 6.11, PLAN M3). `csv_column_mapping` = pemetaan kolom impor CSV terakhir (design TD-1).
      *
      * @var array<string, mixed>
      */
@@ -33,6 +33,8 @@ class Settings
         'csv_separator' => ';',
         'mdr_bp' => 0,
         'allow_negative_stock' => false,
+        'recon_time_tolerance_minutes' => 10,
+        'csv_column_mapping' => null,
     ];
 
     /** Kunci yang butuh persetujuan Dosen. */
