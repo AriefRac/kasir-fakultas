@@ -106,8 +106,7 @@ it('holds a transaction whose payment is not matched and pays it in the period i
     $held = sell(kasir(), [[$placement, 1]]);
 
     Carbon::setTestNow('2026-10-23 07:00:00');
-    $recon = app(ReconciliationService::class);
-    $recon->matchPayment($matched->payments->first(), $admin);
+    matchWithMutation($matched->payments->first(), $admin);
     $service = app(PayoutService::class);
     $first = $service->generate(Carbon::parse('2026-10-23 00:05'));
 
@@ -118,7 +117,7 @@ it('holds a transaction whose payment is not matched and pays it in the period i
         ->and($first->summary['balanced'])->toBeTrue();
 
     Carbon::setTestNow('2026-10-30 07:00:00');
-    $recon->matchPayment($held->payments->first(), $admin);
+    matchWithMutation($held->payments->first(), $admin);
     $second = $service->generate(Carbon::parse('2026-10-30 00:05'));
 
     expect($held->refresh()->payout_period_id)->toBe($second->id)

@@ -1,6 +1,8 @@
 <?php
 
+use App\Enums\MutationStatus;
 use App\Enums\PaymentMode;
+use App\Models\BankMutation;
 use App\Models\Payment;
 use App\Models\Placement;
 use App\Models\Product;
@@ -86,7 +88,33 @@ function sell(User $cashier, array $lines, ?array $payments = null): Transaction
 }
 
 /**
- * Rekonsiliasi semua tanggal dalam rentang: cocokkan pembayaran, isi total merchant, tutup hari.
+ * Mutasi GoPay (seolah hasil impor CSV) yang belum terhubung ke pembayaran.
+ */
+function bankMutation(int $amount, Carbon|string $occurredAt, ?User $creator = null): BankMutation
+{
+    $occurredAt = Carbon::parse($occurredAt);
+
+    return BankMutation::query()->create([
+        'date' => $occurredAt->toDateString(),
+        'occurred_at' => $occurredAt,
+        'amount' => $amount,
+        'source' => BankMutation::SOURCE_CSV,
+        'status' => MutationStatus::Unidentified,
+        'created_by' => ($creator ?? admin())->id,
+    ]);
+}
+
+/**
+ * Buat mutasi sebesar pembayaran pada waktu yang sama lalu cocokkan manual.
+ */
+function matchWithMutation(Payment $payment, User $admin): void
+{
+    app(ReconciliationService::class)->matchManually($payment, bankMutation($payment->amount, $payment->confirmed_at, $admin), $admin);
+}
+
+/**
+ * Rekonsiliasi semua tanggal dalam rentang: setiap pembayaran yang belum dicek mendapat mutasi
+ * bernominal dan berwaktu sama, autoMatch memasangkannya, lalu hari ditutup.
  */
 function reconcileRange(Carbon $from, Carbon $to, User $admin): void
 {
@@ -97,8 +125,9 @@ function reconcileRange(Carbon $from, Carbon $to, User $admin): void
             continue;
         }
         foreach (Payment::query()->whereDate('confirmed_at', $date)->where('recon_status', 'unreconciled')->get() as $payment) {
-            $service->matchPayment($payment, $admin);
+            bankMutation($payment->amount, $payment->confirmed_at, $admin);
         }
+        $service->autoMatch($date->copy()->startOfDay(), $date->copy()->endOfDay(), $admin);
         $day = $service->day($date);
         $service->setMerchantTotal($day, $day->system_total, $admin);
         $service->close(ReconciliationDay::query()->findOrFail($day->id), $admin);

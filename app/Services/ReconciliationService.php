@@ -21,13 +21,13 @@ use Illuminate\Validation\ValidationException;
 /**
  * Rekonsiliasi QRIS harian (FR-REK-01, 04–08).
  *
- * Keputusan O1 (sementara): keduanya dipakai. Admin mengisi total harian merchant
- * (selisih ditampilkan) dan mencentang status per pembayaran; hari baru bisa ditutup
- * jika semua pembayaran tanggal itu sudah berstatus COCOK atau TRANSAKSI_TANPA_MUTASI.
+ * Mutasi GoPay masuk lewat impor CSV lalu dicocokkan otomatis (autoMatch); sisanya ditinjau
+ * manual. Hari bisa ditutup jika tidak ada pembayaran belum dicek/perlu tinjauan dan tidak ada
+ * mutasi perlu tinjauan. Total merchant opsional, selisihnya hanya ditampilkan.
  */
 class ReconciliationService
 {
-    public function __construct(private AuditLogger $audit) {}
+    public function __construct(private AuditLogger $audit, private MutationMatcher $matcher, private Settings $settings) {}
 
     public function day(Carbon|string $date): ReconciliationDay
     {
@@ -56,35 +56,155 @@ class ReconciliationService
     }
 
     /**
-     * Tandai pembayaran COCOK dengan mutasi merchant (nominal mutasi bisa berbeda, misalnya dana masuk sebagian).
+     * Pencocokan otomatis pembayaran ↔ mutasi GoPay dalam rentang waktu (FR-REK-03 v2.1, design §8.2).
+     *
+     * Kandidat: pembayaran unreconciled/needs_review (bukan transaksi TANPA_DANA) dan mutasi
+     * unidentified/needs_review yang belum terhubung, di tanggal yang belum ditutup. Klaster seimbang
+     * dipasangkan urut waktu, klaster tidak seimbang menjadi needs_review, klaster satu sisi kembali
+     * ke unreconciled/unidentified.
+     *
+     * @return array{matched: int, needs_review_payments: int, needs_review_mutations: int}
      */
-    public function matchPayment(Payment $payment, User $admin, ?int $mutationAmount = null, ?string $note = null): void
+    public function autoMatch(Carbon $from, Carbon $to, User $admin): array
+    {
+        $tolerance = $this->settings->int('recon_time_tolerance_minutes') * 60;
+
+        return DB::transaction(function () use ($from, $to, $admin, $tolerance): array {
+            $closed = ReconciliationDay::query()
+                ->where('status', ReconDayStatus::Closed)
+                ->whereDate('date', '>=', $from->toDateString())
+                ->whereDate('date', '<=', $to->toDateString())
+                ->get()
+                ->map(fn (ReconciliationDay $day): string => $day->date->toDateString())
+                ->all();
+
+            $payments = Payment::query()
+                ->whereBetween('confirmed_at', [$from, $to])
+                ->whereIn('recon_status', [ReconStatus::Unreconciled, ReconStatus::NeedsReview])
+                ->whereHas('transaction', fn ($q) => $q->where('status', '!=', TransactionStatus::Unfunded))
+                ->lockForUpdate()
+                ->get()
+                ->reject(fn (Payment $payment): bool => in_array($payment->confirmed_at->toDateString(), $closed, true))
+                ->keyBy('id');
+            $mutations = BankMutation::query()
+                ->whereNull('payment_id')
+                ->whereNotNull('occurred_at')
+                ->whereBetween('occurred_at', [$from, $to])
+                ->whereIn('status', [MutationStatus::Unidentified, MutationStatus::NeedsReview])
+                ->lockForUpdate()
+                ->get()
+                ->reject(fn (BankMutation $mutation): bool => in_array($mutation->date->toDateString(), $closed, true))
+                ->keyBy('id');
+
+            $result = $this->matcher->pair(
+                $payments->map(fn (Payment $p): array => ['id' => $p->id, 'amount' => $p->amount, 'at' => $p->confirmed_at])->values()->all(),
+                $mutations->map(fn (BankMutation $m): array => ['id' => $m->id, 'amount' => $m->amount, 'at' => $m->occurred_at])->values()->all(),
+                $tolerance,
+            );
+
+            foreach ($result['pairs'] as $paymentId => $mutationId) {
+                $this->link($payments[$paymentId], $mutations[$mutationId], $admin, null, true);
+            }
+            foreach ($result['needs_review_payment_ids'] as $id) {
+                $payments[$id]->fill(['recon_status' => ReconStatus::NeedsReview])->save();
+            }
+            foreach ($result['needs_review_mutation_ids'] as $id) {
+                $mutations[$id]->fill(['status' => MutationStatus::NeedsReview])->save();
+            }
+            foreach ($result['unmatched_payment_ids'] as $id) {
+                $payments[$id]->fill(['recon_status' => ReconStatus::Unreconciled])->save();
+            }
+            foreach ($result['unmatched_mutation_ids'] as $id) {
+                $mutations[$id]->fill(['status' => MutationStatus::Unidentified])->save();
+            }
+
+            $summary = [
+                'matched' => count($result['pairs']),
+                'needs_review_payments' => count($result['needs_review_payment_ids']),
+                'needs_review_mutations' => count($result['needs_review_mutation_ids']),
+            ];
+            if ($summary['matched'] + $summary['needs_review_payments'] + $summary['needs_review_mutations'] > 0) {
+                $this->audit->log('recon.auto_matched', null, null, $summary + [
+                    'from' => $from->toDateTimeString(),
+                    'to' => $to->toDateTimeString(),
+                    'tolerance_seconds' => $tolerance,
+                ], $admin);
+            }
+
+            return $summary;
+        });
+    }
+
+    /**
+     * autoMatch satu tanggal, diperlebar toleransi di kedua sisi agar klaster dekat tengah malam ikut.
+     *
+     * @return array{matched: int, needs_review_payments: int, needs_review_mutations: int}
+     */
+    public function autoMatchDate(Carbon|string $date, User $admin): array
+    {
+        $date = Carbon::parse($date);
+        $minutes = $this->settings->int('recon_time_tolerance_minutes');
+
+        return $this->autoMatch($date->copy()->startOfDay()->subMinutes($minutes), $date->copy()->endOfDay()->addMinutes($minutes), $admin);
+    }
+
+    /**
+     * Pencocokan manual satu pembayaran dengan satu mutasi (design §8.3). Nominal berbeda wajib diberi catatan.
+     * Sesudahnya autoMatch dijalankan ulang untuk tanggal itu agar sisa klaster keluar dari tinjauan.
+     */
+    public function matchManually(Payment $payment, BankMutation $mutation, User $admin, ?string $note = null): void
     {
         $this->assertDayOpenFor($payment);
+        $mutationDay = ReconciliationDay::query()->whereDate('date', $mutation->date)->first();
+        if ($mutationDay !== null) {
+            $this->assertOpen($mutationDay);
+        }
+        $note = trim((string) $note) === '' ? null : trim((string) $note);
 
-        DB::transaction(function () use ($payment, $admin, $mutationAmount, $note): void {
-            $payment->mutation()->delete();
-            BankMutation::query()->create([
-                'date' => $payment->confirmed_at->toDateString(),
-                'occurred_at' => $payment->confirmed_at,
-                'amount' => $mutationAmount ?? $payment->amount,
-                'payment_id' => $payment->id,
-                'status' => MutationStatus::Matched,
-                'note' => $note,
-                'created_by' => $admin->id,
-            ]);
-            $payment->fill([
-                'recon_status' => ReconStatus::Matched,
-                'reconciled_by' => $admin->id,
-                'reconciled_at' => now(),
-                'recon_note' => $note,
-            ])->save();
-            $this->audit->log('recon.payment_matched', $payment, null, [
-                'transaction' => $payment->transaction->number,
-                'amount' => $mutationAmount ?? $payment->amount,
-                'note' => $note,
-            ], $admin);
+        DB::transaction(function () use ($payment, $mutation, $admin, $note): void {
+            $payment = Payment::query()->lockForUpdate()->findOrFail($payment->id);
+            $mutation = BankMutation::query()->lockForUpdate()->findOrFail($mutation->id);
+            if (! in_array($payment->recon_status, [ReconStatus::Unreconciled, ReconStatus::NeedsReview], true)) {
+                throw ValidationException::withMessages(['payment' => 'Pembayaran ini sudah diperiksa. Reset dulu untuk mencocokkan ulang.']);
+            }
+            if ($mutation->payment_id !== null || ! in_array($mutation->status, [MutationStatus::Unidentified, MutationStatus::NeedsReview], true)) {
+                throw ValidationException::withMessages(['mutation_id' => 'Mutasi ini sudah terhubung atau sudah ditutup.']);
+            }
+            if ($mutation->amount !== $payment->amount && $note === null) {
+                throw ValidationException::withMessages(['note' => 'Nominal mutasi ('.rupiah($mutation->amount).') berbeda dari pembayaran ('.rupiah($payment->amount).'). Tulis catatan alasannya.']);
+            }
+
+            $this->link($payment, $mutation, $admin, $note, false);
         });
+
+        $this->autoMatchDate($payment->confirmed_at, $admin);
+    }
+
+    private function link(Payment $payment, BankMutation $mutation, User $admin, ?string $note, bool $automatic): void
+    {
+        $mutation->fill(['payment_id' => $payment->id, 'status' => MutationStatus::Matched])->save();
+        $payment->fill([
+            'recon_status' => ReconStatus::Matched,
+            'reconciled_by' => $admin->id,
+            'reconciled_at' => now(),
+            'recon_note' => $note,
+        ])->save();
+        $this->audit->log('recon.payment_matched', $payment, null, [
+            'transaction' => $payment->transaction->number,
+            'mutation_id' => $mutation->id,
+            'amount' => $payment->amount,
+            'mutation_amount' => $mutation->amount,
+            'automatic' => $automatic,
+            'note' => $note,
+        ], $admin);
+    }
+
+    /**
+     * Lepaskan mutasi yang terhubung ke pembayaran; mutasi kembali menjadi belum teridentifikasi.
+     */
+    private function detachMutation(Payment $payment): void
+    {
+        $payment->mutation()->update(['payment_id' => null, 'status' => MutationStatus::Unidentified]);
     }
 
     public function markNoMutation(Payment $payment, User $admin, ?string $note = null): void
@@ -92,7 +212,7 @@ class ReconciliationService
         $this->assertDayOpenFor($payment);
 
         DB::transaction(function () use ($payment, $admin, $note): void {
-            $payment->mutation()->delete();
+            $this->detachMutation($payment);
             $payment->fill([
                 'recon_status' => ReconStatus::NoMutation,
                 'reconciled_by' => $admin->id,
@@ -111,7 +231,7 @@ class ReconciliationService
         }
 
         DB::transaction(function () use ($payment, $admin): void {
-            $payment->mutation()->delete();
+            $this->detachMutation($payment);
             $payment->fill(['recon_status' => ReconStatus::Unreconciled, 'reconciled_by' => null, 'reconciled_at' => null])->save();
             $this->audit->log('recon.payment_reset', $payment, null, ['transaction' => $payment->transaction->number], $admin);
         });
@@ -161,12 +281,14 @@ class ReconciliationService
     {
         $day = $this->day($day->date);
         $this->assertOpen($day);
-        if ($day->merchant_total === null) {
-            throw ValidationException::withMessages(['merchant_total' => 'Isi total harian dari aplikasi merchant dulu (boleh Rp0).']);
+        $unchecked = Payment::query()->whereDate('confirmed_at', $day->date)
+            ->whereIn('recon_status', [ReconStatus::Unreconciled, ReconStatus::NeedsReview])->count();
+        if ($unchecked > 0) {
+            throw ValidationException::withMessages(['day' => "Masih ada {$unchecked} pembayaran yang belum dicek atau perlu tinjauan."]);
         }
-        $unreconciled = Payment::query()->whereDate('confirmed_at', $day->date)->where('recon_status', ReconStatus::Unreconciled)->count();
-        if ($unreconciled > 0) {
-            throw ValidationException::withMessages(['day' => "Masih ada {$unreconciled} pembayaran yang belum dicek."]);
+        $inReview = BankMutation::query()->whereDate('date', $day->date)->where('status', MutationStatus::NeedsReview)->count();
+        if ($inReview > 0) {
+            throw ValidationException::withMessages(['day' => "Masih ada {$inReview} mutasi yang perlu tinjauan."]);
         }
 
         $day->fill(['status' => ReconDayStatus::Closed, 'closed_by' => $admin->id, 'closed_at' => now(), 'note' => $note])->save();

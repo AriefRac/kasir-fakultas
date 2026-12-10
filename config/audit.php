@@ -46,6 +46,7 @@ return [
         'overpayment.returned' => 'Kelebihan bayar dikembalikan',
         'recon.imported' => 'CSV mutasi GoPay diimpor',
         'recon.merchant_total' => 'Total merchant diisi',
+        'recon.auto_matched' => 'Pencocokan otomatis dijalankan',
         'recon.payment_matched' => 'Pembayaran dicocokkan',
         'recon.payment_no_mutation' => 'Transaksi tanpa mutasi',
         'recon.payment_reset' => 'Status rekonsiliasi direset',

@@ -13,6 +13,7 @@ use App\Models\ReconImport;
 use App\Models\Transaction;
 use App\Services\CsvMutationImporter;
 use App\Services\ReconciliationService;
+use App\Services\Settings;
 use App\Support\Money;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -54,7 +55,7 @@ class ReconciliationController extends Controller
                 'system' => $system,
                 'merchant' => $day?->merchant_total,
                 'difference' => $day?->merchant_total === null ? null : $day->merchant_total - $system,
-                'unreconciled' => $group->where('recon_status', ReconStatus::Unreconciled)->count(),
+                'unreconciled' => $group->whereIn('recon_status', [ReconStatus::Unreconciled, ReconStatus::NeedsReview])->count(),
                 'no_mutation' => $group->where('recon_status', ReconStatus::NoMutation)->count(),
                 'status' => $day->status ?? ReconDayStatus::Open,
             ];
@@ -74,7 +75,7 @@ class ReconciliationController extends Controller
     /**
      * Unggah CSV GoPay Merchant + pemetaan kolom (FR-REK-02, design §8.1, §12 no. 3).
      */
-    public function import(Request $request, CsvMutationImporter $importer): RedirectResponse
+    public function import(Request $request, CsvMutationImporter $importer, Settings $settings): RedirectResponse
     {
         Gate::authorize('reconcile');
         $data = $request->validate([
@@ -99,9 +100,20 @@ class ReconciliationController extends Controller
         ]);
 
         $import = $importer->import($request->file('file'), $data['mapping'], $request->user());
+        if ($import->date_from !== null && $import->date_to !== null) {
+            $minutes = $settings->int('recon_time_tolerance_minutes');
+            $this->recon->autoMatch($import->date_from->copy()->startOfDay()->subMinutes($minutes), $import->date_to->copy()->endOfDay()->addMinutes($minutes), $request->user());
+            $counts = $import->mutations()->toBase()->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status');
+            $import->fill([
+                'matched_count' => (int) ($counts[MutationStatus::Matched->value] ?? 0),
+                'review_count' => (int) ($counts[MutationStatus::NeedsReview->value] ?? 0),
+                'unidentified_count' => (int) ($counts[MutationStatus::Unidentified->value] ?? 0),
+            ])->save();
+        }
 
         return redirect()->route('recon.imports.show', $import)
-            ->with('status', $import->rows_new.' mutasi baru diimpor, '.$import->rows_duplicate.' duplikat, '.$import->rows_skipped.' baris dilewati.');
+            ->with('status', $import->rows_new.' mutasi baru diimpor, '.$import->rows_duplicate.' duplikat, '.$import->rows_skipped.' baris dilewati. '
+                .$import->matched_count.' cocok otomatis, '.$import->review_count.' perlu tinjauan.');
     }
 
     public function showImport(ReconImport $import): View
@@ -155,12 +167,12 @@ class ReconciliationController extends Controller
         Gate::authorize('reconcile');
         $data = $request->validate([
             'action' => ['required', Rule::in(['match', 'no_mutation', 'reset'])],
-            'amount' => ['nullable'],
+            'mutation_id' => ['required_if:action,match', 'nullable', 'integer', Rule::exists('bank_mutations', 'id')],
             'note' => ['nullable', 'string', 'max:500'],
-        ]);
+        ], [], ['mutation_id' => 'mutasi', 'note' => 'catatan']);
 
         match ($data['action']) {
-            'match' => $this->recon->matchPayment($payment, $request->user(), Money::parse($data['amount'] ?? null), $data['note'] ?? null),
+            'match' => $this->recon->matchManually($payment, BankMutation::query()->findOrFail($data['mutation_id']), $request->user(), $data['note'] ?? null),
             'no_mutation' => $this->recon->markNoMutation($payment, $request->user(), $data['note'] ?? null),
             'reset' => $this->recon->resetPayment($payment, $request->user()),
             default => abort(422),
@@ -172,12 +184,10 @@ class ReconciliationController extends Controller
     public function matchAll(Request $request, string $date): RedirectResponse
     {
         Gate::authorize('reconcile');
-        $payments = Payment::query()->whereDate('confirmed_at', $date)->where('recon_status', ReconStatus::Unreconciled)->get();
-        foreach ($payments as $payment) {
-            $this->recon->matchPayment($payment, $request->user(), null, 'Dicocokkan sekaligus');
-        }
+        $summary = $this->recon->autoMatchDate($date, $request->user());
 
-        return back()->with('status', $payments->count().' pembayaran ditandai cocok.');
+        return back()->with('status', 'Pencocokan otomatis: '.$summary['matched'].' cocok, '
+            .($summary['needs_review_payments'] + $summary['needs_review_mutations']).' perlu tinjauan.');
     }
 
     public function addUnidentified(Request $request, string $date): RedirectResponse

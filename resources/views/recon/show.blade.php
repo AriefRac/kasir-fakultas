@@ -1,7 +1,8 @@
 @php
     $closed = $day->status === \App\Enums\ReconDayStatus::Closed;
     $editable = $canEdit && ! $closed;
-    $unreconciled = $payments->where('recon_status', \App\Enums\ReconStatus::Unreconciled)->count();
+    $unreconciled = $payments->whereIn('recon_status', [\App\Enums\ReconStatus::Unreconciled, \App\Enums\ReconStatus::NeedsReview])->count();
+    $candidates = $mutations->whereIn('status', [\App\Enums\MutationStatus::Unidentified, \App\Enums\MutationStatus::NeedsReview]);
 @endphp
 <x-layouts.app :title="'Rekonsiliasi '.wib_date($day->date)">
     <x-page-header :title="'Rekonsiliasi '.\App\Support\Wib::dayName($day->date).', '.wib_date($day->date)" :back="route('recon.index')">
@@ -14,7 +15,7 @@
                     </x-confirm>
                 @else
                     <x-confirm :action="route('recon.close', $day->date->toDateString())" title="Tutup tanggal ini?" trigger="Tutup hari" trigger-variant="primary" trigger-size="md" confirm="Tutup hari" reason="note" reason-label="Catatan (opsional)" :reason-required="false">
-                        Semua pembayaran harus sudah berstatus Cocok atau Transaksi tanpa mutasi, dan total merchant sudah diisi.
+                        Semua pembayaran harus sudah berstatus Cocok atau Transaksi tanpa mutasi, dan tidak ada mutasi yang perlu tinjauan. Total merchant opsional.
                     </x-confirm>
                 @endif
             @endif
@@ -29,11 +30,11 @@
 
     <div class="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
         <div class="flex flex-col gap-6">
-            <x-card title="Pembayaran" :subtitle="$unreconciled ? $unreconciled.' belum dicek' : 'Semua sudah dicek'" flush>
+            <x-card title="Pembayaran" :subtitle="$unreconciled ? $unreconciled.' belum dicek atau perlu tinjauan' : 'Semua sudah dicek'" flush>
                 <x-slot:actions>
                     @if ($editable && $unreconciled > 0)
-                        <x-confirm :action="route('recon.match-all', $day->date->toDateString())" title="Tandai semua yang belum dicek sebagai cocok?" trigger="Cocokkan semua" confirm="Cocokkan semua">
-                            Gunakan hanya jika setiap pembayaran sudah Anda temukan di mutasi merchant dengan nominal sama.
+                        <x-confirm :action="route('recon.match-all', $day->date->toDateString())" title="Jalankan pencocokan otomatis?" trigger="Cocokkan otomatis" confirm="Jalankan">
+                            Pembayaran dipasangkan dengan mutasi GoPay bernominal sama yang waktunya berdekatan. Kelompok yang jumlahnya tidak seimbang ditandai Perlu tinjauan.
                         </x-confirm>
                     @endif
                 </x-slot:actions>
@@ -66,13 +67,18 @@
                                 <td class="td">
                                     @if ($editable)
                                         <div class="flex justify-end gap-1" x-data="{ open: false }">
-                                            @if ($payment->recon_status === \App\Enums\ReconStatus::Unreconciled)
-                                                <form method="POST" action="{{ route('recon.payment', $payment) }}">@csrf<input type="hidden" name="action" value="match"><x-button variant="soft" size="sm" icon="check">Cocok</x-button></form>
-                                                <x-confirm :action="route('recon.payment', $payment)" title="Cocok dengan nominal berbeda?" trigger="Nominal beda" trigger-variant="text" :fields="['action' => 'match']" reason="note" reason-label="Catatan" :reason-required="false" confirm="Simpan">
-                                                    <span class="block">Isi nominal yang benar-benar masuk di mutasi merchant. Kekurangan bisa diusulkan sebagai TANPA_DANA.</span>
-                                                    <label class="form-label mt-3" for="amt-{{ $payment->id }}">Nominal masuk (Rp)</label>
-                                                    <input id="amt-{{ $payment->id }}" name="amount" type="text" inputmode="numeric" class="form-control" value="{{ $payment->amount }}">
-                                                </x-confirm>
+                                            @if (in_array($payment->recon_status, [\App\Enums\ReconStatus::Unreconciled, \App\Enums\ReconStatus::NeedsReview], true))
+                                                @if ($candidates->isNotEmpty())
+                                                    <x-confirm :action="route('recon.payment', $payment)" title="Cocokkan dengan mutasi" trigger="Cocokkan" trigger-variant="soft" :fields="['action' => 'match']" reason="note" reason-label="Catatan (wajib jika nominal berbeda)" :reason-required="false" confirm="Cocokkan">
+                                                        <span class="block">Pilih mutasi GoPay untuk pembayaran {{ rupiah($payment->amount) }} pukul {{ wib_time($payment->confirmed_at) }}. Kekurangan dana bisa diusulkan sebagai TANPA_DANA.</span>
+                                                        <label class="form-label mt-3" for="mut-{{ $payment->id }}">Mutasi</label>
+                                                        <select id="mut-{{ $payment->id }}" name="mutation_id" class="form-control" required>
+                                                            @foreach ($candidates->sortBy(fn ($m) => [$m->amount !== $payment->amount, $m->occurred_at]) as $candidate)
+                                                                <option value="{{ $candidate->id }}">{{ rupiah($candidate->amount) }}{{ $candidate->occurred_at ? ' · '.wib_time($candidate->occurred_at) : '' }}{{ $candidate->merchant_ref ? ' · '.$candidate->merchant_ref : '' }}{{ $candidate->amount !== $payment->amount ? ' · nominal beda' : '' }}</option>
+                                                            @endforeach
+                                                        </select>
+                                                    </x-confirm>
+                                                @endif
                                                 <x-confirm :action="route('recon.payment', $payment)" title="Tandai tanpa mutasi?" variant="danger" trigger="Tanpa mutasi" trigger-variant="text" :fields="['action' => 'no_mutation']" reason="note" reason-label="Catatan pemeriksaan" confirm="Tandai">
                                                     Transaksi ditahan dari pencairan sampai cocok atau TANPA_DANA disetujui Dosen.
                                                 </x-confirm>
@@ -90,7 +96,7 @@
                 </table>
             </x-card>
 
-            <x-card title="Mutasi tanpa transaksi" subtitle="Dana masuk yang tidak cocok dengan transaksi mana pun: tidak dicairkan dan bukan pendapatan pengelola.">
+            <x-card title="Mutasi belum terhubung" subtitle="Mutasi GoPay yang belum dipasangkan. Dana tanpa transaksi tidak dicairkan dan bukan pendapatan pengelola.">
                 @forelse ($mutations as $mutation)
                     <div class="flex flex-wrap items-center justify-between gap-2 border-b border-line py-2 text-[15px] last:border-0">
                         <span><b>{{ rupiah($mutation->amount) }}</b> {{ $mutation->occurred_at ? '· '.wib_time($mutation->occurred_at) : '' }} {{ $mutation->merchant_ref ? '· ref '.$mutation->merchant_ref : '' }} <span class="text-ink-3">{{ $mutation->note }}</span>@if ($mutation->auditLog) <span class="text-caption text-ink-3">· merujuk log pembatalan #{{ $mutation->auditLog->id }}</span>@endif</span>

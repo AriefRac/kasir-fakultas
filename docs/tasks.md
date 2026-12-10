@@ -132,7 +132,7 @@ Task 8 tidak bergantung pada task lain selain 0, jadi bisa dikerjakan kapan saja
     - file non-CSV atau terlalu besar ditolak (422).
   - kode: migrasi `000005` (tabel `recon_imports`; `bank_mutations`: `recon_import_id`, `source`, `row_hash` UK, `mdr_fee`, `reference_number` → `merchant_ref`), baru `app/Models/ReconImport.php`, `app/Services/CsvMutationImporter.php`, validasi unggahan di `ReconciliationController` (mengikuti konvensi controller yang ada; folder `app/Http/Requests` belum ada), ubah `app/Models/BankMutation.php`, `app/Services/Settings.php` (`recon_time_tolerance_minutes`, `csv_column_mapping`).
 
-- [ ] **10. ⚑ autoMatch, pencocokan manual, tutup hari** (FR-REK-01, 03, 04, 05, 08; design §4.4, §5.2, §5.3, §6.2, §8.2, §8.3, §10.1)
+- [x] **10. ⚑ autoMatch, pencocokan manual, tutup hari** (FR-REK-01, 03, 04, 05, 08; design §4.4, §5.2, §5.3, §6.2, §8.2, §8.3, §10.1)
   - tes: ubah/tambah `tests/Feature/ReconciliationTest.php`:
     - impor lalu `autoMatch`: klaster seimbang → `payments.recon_status = matched` dan `bank_mutations.payment_id` terisi;
     - klaster tidak seimbang → `needs_review` di kedua sisi;

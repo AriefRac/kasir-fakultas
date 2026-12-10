@@ -8,6 +8,7 @@ enum MutationStatus: string
 
     case Matched = 'matched';
     case Unidentified = 'unidentified';
+    case NeedsReview = 'needs_review';
     case Returned = 'returned';
 
     public function label(): string
@@ -15,6 +16,7 @@ enum MutationStatus: string
         return match ($this) {
             self::Matched => 'Cocok',
             self::Unidentified => 'Mutasi tanpa transaksi',
+            self::NeedsReview => 'Perlu tinjauan',
             self::Returned => 'Dikembalikan',
         };
     }
@@ -27,6 +29,7 @@ enum MutationStatus: string
         return match ($this) {
             self::Matched => 'success',
             self::Unidentified => 'danger',
+            self::NeedsReview => 'warning',
             self::Returned => 'neutral',
         };
     }
