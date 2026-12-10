@@ -4,7 +4,10 @@ use App\Enums\PayoutLineSource;
 use App\Enums\PayoutPeriodStatus;
 use App\Enums\PayoutStatus;
 use App\Enums\RecipientType;
+use App\Models\AuditLog;
+use App\Models\Payment;
 use App\Models\Payout;
+use App\Models\PayoutAdjustment;
 use App\Models\PayoutPeriod;
 use App\Models\Product;
 use App\Models\Supplier;
@@ -201,6 +204,76 @@ it('keeps manual adjustments on recalculation and requires a reason', function (
     expect($period->supplierPayouts()->where('supplier_id', $s['A']->id)->value('net'))->toBe(600000)
         ->and($period->managerPayout()->firstOrFail()->only(['adjustments', 'net']))->toBe(['adjustments' => -5000, 'net' => 248000])
         ->and($period->refresh()->summary['balanced'])->toBeTrue();
+});
+
+it('rejects an adjustment that makes the supplier net negative and stores nothing', function () {
+    ['period' => $period, 'suppliers' => $s, 'admin' => $admin] = prdExamplePeriod();
+
+    $this->actingAs($admin)->postJson(route('payouts.adjustments.store', $period), [
+        'supplier_id' => $s['C']->id, 'direction' => 'minus', 'amount' => '425.001', 'reason' => 'Potongan melebihi hak',
+    ])->assertUnprocessable()->assertJsonValidationErrors('amount');
+
+    expect(fn () => app(PayoutService::class)->addAdjustment($period->refresh(), $s['C'], -425001, 'Potongan melebihi hak', $admin))
+        ->toThrow(ValidationException::class);
+    expect(PayoutAdjustment::query()->count())->toBe(0)
+        ->and(AuditLog::query()->where('action', 'payout.adjustment_added')->count())->toBe(0)
+        ->and($period->supplierPayouts()->where('supplier_id', $s['C']->id)->value('net'))->toBe(425000)
+        ->and($period->refresh()->summary['balanced'])->toBeTrue();
+});
+
+it('accepts an adjustment that brings the supplier net to exactly Rp0 and offsets it in the manager row', function () {
+    Storage::fake('local');
+    ['period' => $period, 'suppliers' => $s, 'admin' => $admin] = prdExamplePeriod();
+    $service = app(PayoutService::class);
+    $service->addAdjustment($period, $s['C'], -425000, 'Barang C ditarik, hak dibayar lewat jalur lain', $admin);
+    $period->refresh();
+
+    expect($period->supplierPayouts()->where('supplier_id', $s['C']->id)->value('net'))->toBe(0)
+        ->and($period->managerPayout()->firstOrFail()->only(['adjustments', 'net']))->toBe(['adjustments' => 425000, 'net' => 678000])
+        ->and($period->summary['balanced'])->toBeTrue();
+
+    $service->submit($period, $admin);
+    $service->decide($period->refresh(), dosen(), true, null);
+    foreach ($period->supplierPayouts()->where('net', '>', 0)->get() as $payout) {
+        $this->actingAs($admin)->post(route('payouts.transfer', $payout), [
+            'status' => 'paid', 'paid_at' => now()->toDateTimeString(), 'transfer_fee' => '0', 'proof' => UploadedFile::fake()->image('bukti.png'),
+        ])->assertRedirect();
+    }
+
+    expect($period->refresh()->status)->toBe(PayoutPeriodStatus::Completed);
+});
+
+it('rejects removing an adjustment when the remaining ones make the supplier net negative', function () {
+    ['period' => $period, 'suppliers' => $s, 'admin' => $admin] = prdExamplePeriod();
+    $service = app(PayoutService::class);
+    $bonus = $service->addAdjustment($period, $s['C'], 100000, 'Koreksi kurang bayar', $admin);
+    $service->addAdjustment($period->refresh(), $s['C'], -500000, 'Potongan titipan rusak', $admin);
+
+    $this->actingAs($admin)->deleteJson(route('payouts.adjustments.destroy', $bonus))->assertUnprocessable()->assertJsonValidationErrors('adjustment');
+
+    expect(PayoutAdjustment::query()->count())->toBe(2)
+        ->and($period->supplierPayouts()->where('supplier_id', $s['C']->id)->value('net'))->toBe(25000);
+});
+
+it('keeps adjustments on recalculation and re-checks a negative net on recalculate and submit', function () {
+    ['period' => $period, 'suppliers' => $s, 'admin' => $admin] = prdExamplePeriod();
+    $service = app(PayoutService::class);
+    $service->addAdjustment($period, $s['C'], -425000, 'Potongan penuh', $admin);
+
+    $recon = app(ReconciliationService::class);
+    $recon->reopen($recon->day(Carbon::parse('2026-10-19')), $admin);
+    $brownies = Payment::query()->where('amount', 500000)->firstOrFail();
+    $recon->markNoMutation($brownies, $admin, 'Ternyata tidak ada di mutasi');
+    reconcileRange(Carbon::parse('2026-10-19'), Carbon::parse('2026-10-19'), $admin);
+
+    $this->actingAs($admin)->post(route('payouts.recalculate', $period))->assertSessionHasErrors('period');
+    $period->refresh();
+    expect(PayoutAdjustment::query()->count())->toBe(1)
+        ->and($period->supplierPayouts()->where('supplier_id', $s['C']->id)->value('net'))->toBe(-425000)
+        ->and($period->summary['negative_suppliers'])->toBe([$s['C']->id]);
+
+    $this->actingAs($admin)->post(route('payouts.submit', $period))->assertSessionHasErrors('period');
+    expect($period->refresh()->status)->toBe(PayoutPeriodStatus::Draft);
 });
 
 it('refuses submission while a date in the period is not closed', function () {

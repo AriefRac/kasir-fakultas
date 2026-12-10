@@ -206,9 +206,13 @@ class PayoutService
             }
 
             $supplierNet = 0;
+            $negativeSuppliers = [];
             foreach ($suppliers as $supplierId => $bucket) {
                 $net = $bucket['gross'] - $bucket['deductions'] + $bucket['adjustments'];
                 $supplierNet += $net;
+                if ($net < 0) {
+                    $negativeSuppliers[] = $supplierId;
+                }
 
                 $payout = $period->payouts()->create([
                     'recipient_type' => RecipientType::Supplier,
@@ -246,6 +250,7 @@ class PayoutService
                     'sales_total' => $totals['sales'],
                     'qris_in' => $totals['qris_in'],
                     'supplier_net' => $supplierNet,
+                    'negative_suppliers' => $negativeSuppliers,
                     'commission' => $totals['commission'],
                     'cold_fee' => $totals['cold'],
                     'mdr' => $totals['mdr'],
@@ -278,18 +283,20 @@ class PayoutService
             throw ValidationException::withMessages(['reason' => 'Alasan penyesuaian wajib diisi.']);
         }
 
-        $adjustment = $period->adjustments()->create([
-            'supplier_id' => $supplier->id,
-            'amount' => $amount,
-            'reason' => $reason,
-            'created_by' => $admin->id,
-        ]);
-        $this->audit->log('payout.adjustment_added', $adjustment, null, [
-            'period' => $period->code, 'supplier' => $supplier->code, 'amount' => $amount, 'reason' => $reason,
-        ], $admin);
-        $this->recalculate($period, $admin, false);
+        return $this->withNonNegativeNet($period, $supplier->id, 'amount', function () use ($period, $supplier, $amount, $reason, $admin): PayoutAdjustment {
+            $adjustment = $period->adjustments()->create([
+                'supplier_id' => $supplier->id,
+                'amount' => $amount,
+                'reason' => $reason,
+                'created_by' => $admin->id,
+            ]);
+            $this->audit->log('payout.adjustment_added', $adjustment, null, [
+                'period' => $period->code, 'supplier' => $supplier->code, 'amount' => $amount, 'reason' => $reason,
+            ], $admin);
+            $this->recalculate($period, $admin, false);
 
-        return $adjustment;
+            return $adjustment;
+        });
     }
 
     public function removeAdjustment(PayoutAdjustment $adjustment, User $admin): void
@@ -298,11 +305,60 @@ class PayoutService
         if (! $period->isDraft()) {
             throw ValidationException::withMessages(['adjustment' => 'Penyesuaian hanya bisa dihapus saat draf.']);
         }
-        $this->audit->log('payout.adjustment_removed', $adjustment, [
-            'supplier_id' => $adjustment->supplier_id, 'amount' => $adjustment->amount, 'reason' => $adjustment->reason,
-        ], null, $admin);
-        $adjustment->delete();
-        $this->recalculate($period, $admin, false);
+
+        $this->withNonNegativeNet($period, $adjustment->supplier_id, 'adjustment', function () use ($period, $adjustment, $admin): void {
+            $this->audit->log('payout.adjustment_removed', $adjustment, [
+                'supplier_id' => $adjustment->supplier_id, 'amount' => $adjustment->amount, 'reason' => $adjustment->reason,
+            ], null, $admin);
+            $adjustment->delete();
+            $this->recalculate($period, $admin, false);
+        });
+    }
+
+    /**
+     * Jalankan perubahan penyesuaian dalam satu transaksi DB, lalu batalkan semuanya jika nilai diterima
+     * supplier itu menjadi < Rp0. Tidak ada saldo terbawa di v2.0 (FR-PCR-07, design §12 no. 5).
+     *
+     * @template TResult
+     *
+     * @param  callable(): TResult  $change
+     * @return TResult
+     */
+    private function withNonNegativeNet(PayoutPeriod $period, int $supplierId, string $field, callable $change): mixed
+    {
+        try {
+            return DB::transaction(function () use ($period, $supplierId, $field, $change): mixed {
+                $result = $change();
+                $payout = $period->supplierPayouts()->with('supplier')->where('supplier_id', $supplierId)->first();
+                if ($payout !== null && $payout->net < 0) {
+                    throw ValidationException::withMessages([
+                        $field => 'Penyesuaian ditolak: nilai diterima '.$payout->recipientName().' menjadi '.rupiah($payout->net).'. Nilai diterima supplier minimal Rp0.',
+                    ]);
+                }
+
+                return $result;
+            });
+        } catch (ValidationException $exception) {
+            $period->refresh();
+
+            throw $exception;
+        }
+    }
+
+    /**
+     * Pesan galat jika ada supplier dengan nilai diterima < Rp0 di draf, misalnya karena transaksinya keluar
+     * dari periode setelah penyesuaian negatif dibuat (design §12 no. 5).
+     */
+    public function negativeNetError(PayoutPeriod $period): ?string
+    {
+        $negative = $period->supplierPayouts()->with('supplier')->where('net', '<', 0)->get();
+        if ($negative->isEmpty()) {
+            return null;
+        }
+
+        return 'Nilai diterima supplier tidak boleh kurang dari Rp0: '
+            .$negative->map(fn (Payout $p): string => $p->recipientName().' '.rupiah($p->net))->implode(', ')
+            .'. Kurangi atau hapus penyesuaiannya.';
     }
 
     /**
@@ -329,7 +385,8 @@ class PayoutService
     }
 
     /**
-     * Ajukan ke Dosen. Ditolak jika ada tanggal belum ditutup atau invarian tidak seimbang (FR-PCR-04).
+     * Ajukan ke Dosen. Ditolak jika ada tanggal belum ditutup, nilai diterima supplier < Rp0 (FR-PCR-07),
+     * atau invarian tidak seimbang (FR-PCR-04).
      */
     public function submit(PayoutPeriod $period, User $admin): void
     {
@@ -341,6 +398,10 @@ class PayoutService
             throw ValidationException::withMessages([
                 'period' => 'Masih ada '.count($missing).' tanggal yang belum direkonsiliasi: '.implode(', ', array_map('wib_date', $missing)).'.',
             ]);
+        }
+        $negative = $this->negativeNetError($period);
+        if ($negative !== null) {
+            throw ValidationException::withMessages(['period' => $negative]);
         }
         $summary = $period->summary ?? [];
         if (! ($summary['balanced'] ?? false)) {

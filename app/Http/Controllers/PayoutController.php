@@ -79,6 +79,10 @@ class PayoutController extends Controller
     {
         Gate::authorize('manage-payouts');
         $this->payouts->recalculate($period, $request->user());
+        $negative = $this->payouts->negativeNetError($period);
+        if ($negative !== null) {
+            return back()->withErrors(['period' => $negative]);
+        }
 
         return back()->with('status', 'Draf dihitung ulang. Penyesuaian manual tetap dipertahankan.');
     }

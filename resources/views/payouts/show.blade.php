@@ -169,6 +169,10 @@
                         @if ($s['balanced'] ?? false)<x-icon name="check" class="mt-0.5 size-5 text-success" /><span>Invarian seimbang</span>
                         @else<x-icon name="circle-alert" class="mt-0.5 size-5 text-danger" /><span>Invarian tidak seimbang</span>@endif
                     </li>
+                    <li class="flex items-start gap-2">
+                        @if (empty($s['negative_suppliers'] ?? []))<x-icon name="check" class="mt-0.5 size-5 text-success" /><span>Nilai diterima semua supplier ≥ Rp0</span>
+                        @else<x-icon name="circle-alert" class="mt-0.5 size-5 text-danger" /><span>{{ count($s['negative_suppliers']) }} supplier dengan nilai diterima di bawah Rp0; kurangi penyesuaiannya</span>@endif
+                    </li>
                     <li class="flex items-start gap-2"><x-icon name="receipt" class="mt-0.5 size-5 text-ink-3" /><span>{{ $s['transactions'] ?? 0 }} transaksi masuk · {{ $held ?? ($s['held'] ?? 0) }} ditahan (belum cocok)</span></li>
                     <li class="flex items-start gap-2"><x-icon name="triangle-alert" class="mt-0.5 size-5 text-ink-3" /><span>{{ $s['flagged'] ?? 0 }} transaksi ditandai LAP-08 · {{ $s['unfunded_count'] ?? 0 }} TANPA_DANA</span></li>
                 </ul>
