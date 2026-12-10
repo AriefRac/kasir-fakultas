@@ -12,17 +12,17 @@
 @endphp
 
 {{-- Latar gelap drawer HP: klik untuk menutup --}}
-<div x-show="mobileOpen" x-cloak x-transition.opacity.duration.150ms class="fixed inset-0 z-40 bg-overlay lg:hidden" @click="mobileOpen = false" aria-hidden="true"></div>
+<div x-show="mobileOpen" x-cloak x-transition.opacity.duration.150ms class="fixed inset-0 z-40 bg-overlay md:hidden" @click="mobileOpen = false" aria-hidden="true"></div>
 
-<aside id="sidebar" class="fixed inset-y-0 left-0 z-50 flex w-64 shrink-0 -translate-x-full flex-col bg-surface px-4 py-5 shadow-pop transition-[transform,width] duration-150 lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 lg:shadow-none"
-       :class="{ 'translate-x-0': mobileOpen, 'lg:w-[76px] lg:px-3': collapsed }"
+<aside id="sidebar" class="fixed inset-y-0 left-0 z-50 flex w-64 shrink-0 -translate-x-full flex-col bg-surface px-4 py-5 shadow-pop transition-[transform,width] duration-150 md:sticky md:top-0 md:h-screen md:translate-x-0 md:shadow-none"
+       :class="{ 'translate-x-0': mobileOpen, 'md:w-[76px] md:px-3': rail }"
        aria-label="Navigasi utama">
-    <div class="flex items-center justify-between gap-2" :class="collapsed && 'lg:flex-col'">
+    <div class="flex items-center justify-between gap-2" :class="rail && 'md:flex-col'">
         <a href="{{ route('home') }}" class="flex min-w-0 items-center gap-2.5 rounded-control" @click="$store.navGuard.intercept($event)">
             <span class="flex size-10 shrink-0 items-center justify-center rounded-[12px] bg-linear-to-br from-brand-400 to-brand-600 text-white">
                 <x-icon name="store" class="size-5" />
             </span>
-            <span class="min-w-0" :class="collapsed && 'lg:sr-only'">
+            <span class="min-w-0" :class="rail && 'md:sr-only'">
                 <span class="block truncate text-[19px] leading-tight font-extrabold tracking-[-0.01em] text-ink">Inkubasi FST</span>
                 <span class="block truncate text-[12px] text-ink-3">{{ $panel }}</span>
             </span>
@@ -31,13 +31,13 @@
             <x-icon name="chevrons-left" class="size-5" x-show="!collapsed" />
             <x-icon name="chevrons-right" class="size-5" x-show="collapsed" x-cloak />
         </button>
-        <button type="button" class="flex size-9 items-center justify-center rounded-control text-ink-3 hover:bg-page lg:hidden" @click="mobileOpen = false" aria-label="Tutup menu">
+        <button type="button" class="flex size-9 items-center justify-center rounded-control text-ink-3 hover:bg-page md:hidden" @click="mobileOpen = false" aria-label="Tutup menu">
             <x-icon name="x" class="size-5" />
         </button>
     </div>
 
     {{-- Cari menu (filter di sisi klien) --}}
-    <div class="relative mt-5" :class="collapsed && 'lg:hidden'">
+    <div class="relative mt-5" :class="rail && 'md:hidden'">
         <label for="menu-search" class="sr-only">Cari menu</label>
         <x-icon name="search" class="pointer-events-none absolute top-1/2 left-3 size-[18px] -translate-y-1/2 text-ink-3" />
         <input id="menu-search" type="search" x-model="menuQuery" autocomplete="off" placeholder="Cari menu"
@@ -52,11 +52,11 @@
             <div @class(['mt-3 border-t border-line pt-3' => $label === $firstNamedGroup, 'mt-1' => $label !== '' && $label !== $firstNamedGroup])
                  x-show="@js(array_column($items, 'label')).some(l => matchesMenu(l))">
                 @if ($label === '')
-                    <div class="mb-1 px-3 py-1.5 text-[13px] font-medium text-ink-3" :class="collapsed && 'lg:sr-only'">Menu</div>
+                    <div class="mb-1 px-3 py-1.5 text-[13px] font-medium text-ink-3" :class="rail && 'md:sr-only'">Menu</div>
                 @else
                     <button type="button" @click="toggleGroup(@js($label))" :aria-expanded="isGroupOpen(@js($label))" aria-controls="{{ $groupId }}"
                             class="flex h-9 w-full items-center justify-between gap-2 rounded-control px-3 text-[13px] font-medium text-ink-3 hover:bg-page hover:text-ink"
-                            :class="collapsed && 'lg:sr-only'">
+                            :class="rail && 'md:sr-only'">
                         <span>{{ $label }}</span>
                         <span class="transition-transform duration-150" :class="isGroupOpen(@js($label)) || '-rotate-90'"><x-icon name="chevron-down" class="size-4" /></span>
                     </button>
@@ -76,11 +76,11 @@
                                    'bg-primary-soft font-semibold text-primary' => $active,
                                    'font-medium text-ink-2 hover:bg-page hover:text-ink' => ! $active,
                                ])
-                               :class="collapsed && 'lg:justify-center lg:px-0'">
+                               :class="rail && 'md:justify-center md:px-0'">
                                 <x-icon :name="$item['icon']" @class(['size-5 shrink-0', 'text-primary' => $active, 'text-ink-3 group-hover:text-ink-2' => ! $active]) />
-                                <span class="truncate" :class="collapsed && 'lg:sr-only'">{{ $item['label'] }}</span>
+                                <span class="truncate" :class="rail && 'md:sr-only'">{{ $item['label'] }}</span>
                                 @if ($badge > 0)
-                                    <span class="ml-auto inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-primary px-2 text-[12px] font-semibold text-white" :class="collapsed && 'lg:hidden'">{{ $badge }}<span class="sr-only"> menunggu</span></span>
+                                    <span class="ml-auto inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-primary px-2 text-[12px] font-semibold text-white" :class="rail && 'md:hidden'">{{ $badge }}<span class="sr-only"> menunggu</span></span>
                                 @endif
                             </a>
                         </li>

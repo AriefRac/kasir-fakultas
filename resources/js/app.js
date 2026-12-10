@@ -38,7 +38,19 @@ Alpine.data('sidebar', () => ({
     menuQuery: '',
     menuLabels: [],
     openGroups: [],
+    isTablet: false,
+    isDesktop: true,
     init() {
+        const tablet = window.matchMedia('(min-width: 768px) and (max-width: 1023.98px)');
+        const desktop = window.matchMedia('(min-width: 1024px)');
+        const syncViewport = () => {
+            this.isTablet = tablet.matches;
+            this.isDesktop = desktop.matches;
+        };
+        syncViewport();
+        tablet.addEventListener('change', syncViewport);
+        desktop.addEventListener('change', syncViewport);
+
         try {
             this.collapsed = window.localStorage.getItem('sidebar-collapsed') === '1';
             const storedGroups = JSON.parse(window.localStorage.getItem('sidebar-open-groups') || '[]');
@@ -53,9 +65,9 @@ Alpine.data('sidebar', () => ({
             }
         });
     },
-    /** Sidebar tampil sebagai kolom ikon. */
+    /** Sidebar tampil sebagai kolom ikon: selalu di tablet, di desktop bila dikecilkan, tidak pernah di HP. */
     get rail() {
-        return this.collapsed;
+        return this.isTablet || (this.isDesktop && this.collapsed);
     },
     matchesMenu(label) {
         const query = this.menuQuery.trim().toLowerCase();
@@ -66,7 +78,7 @@ Alpine.data('sidebar', () => ({
     },
     /** Grup menu dropdown: terbuka jika dibuka pengguna, sedang mencari, atau sidebar mode ikon. */
     isGroupOpen(group) {
-        return this.openGroups.includes(group) || this.menuQuery.trim() !== '' || this.collapsed;
+        return this.openGroups.includes(group) || this.menuQuery.trim() !== '' || this.rail;
     },
     toggleGroup(group) {
         this.openGroups = this.openGroups.includes(group)
