@@ -41,17 +41,32 @@
                 </p>
             </div>
             <div class="flex flex-wrap items-center gap-2">
-                <form method="GET" action="{{ route('dashboard') }}" class="relative">
-                    <label for="period" class="sr-only">Periode ringkasan</label>
-                    <select id="period" name="period" @change="$el.form.requestSubmit()"
-                            class="h-11 appearance-none rounded-control border-0 bg-surface pr-10 pl-4 text-[15px] font-semibold text-ink shadow-soft focus:ring-4 focus:ring-white/40 focus:outline-none">
+                {{-- Pilih periode: menu tautan bergaya kartu (bukan <select> bawaan browser) --}}
+                <div class="relative" x-data="{ open: false }" @keydown.escape.window="open = false" @click.outside="open = false">
+                    <button type="button" class="inline-flex h-11 items-center gap-2 rounded-control bg-surface pr-3 pl-4 text-[15px] font-semibold text-ink shadow-soft hover:bg-brand-50 focus-visible:ring-4 focus-visible:ring-white/40 focus-visible:outline-none"
+                            @click="open = !open" :aria-expanded="open" aria-haspopup="true" aria-controls="period-menu">
+                        <span class="sr-only">Periode ringkasan:</span> {{ $selectedPeriod->label() }}
+                        <x-icon name="chevron-down" class="size-4 text-ink-2 transition-transform duration-150" x-bind:class="open && 'rotate-180'" />
+                    </button>
+                    <ul id="period-menu" data-period-menu x-show="open" x-cloak x-transition.duration.150ms
+                        class="absolute top-full left-0 z-20 mt-2 w-52 rounded-2xl border border-line bg-surface p-1.5 text-ink shadow-pop">
                         @foreach (\App\Enums\DashboardPeriod::cases() as $option)
-                            <option value="{{ $option->value }}" @selected($option === $selectedPeriod)>{{ $option->label() }}</option>
+                            @php $isSelected = $option === $selectedPeriod; @endphp
+                            <li>
+                                <a href="{{ route('dashboard', ['period' => $option->value]) }}"
+                                   @if ($isSelected) aria-current="true" @endif
+                                   @class([
+                                       'flex h-10 items-center justify-between gap-2 rounded-control px-3 text-[15px]',
+                                       'bg-primary-soft font-semibold text-primary' => $isSelected,
+                                       'font-medium text-ink hover:bg-page' => ! $isSelected,
+                                   ])>
+                                    {{ $option->label() }}
+                                    @if ($isSelected)<x-icon name="check" class="size-4" />@endif
+                                </a>
+                            </li>
                         @endforeach
-                    </select>
-                    <x-icon name="chevron-down" class="pointer-events-none absolute top-1/2 right-3.5 size-4 -translate-y-1/2 text-ink-2" />
-                    <button type="submit" class="sr-only focus:not-sr-only focus:ml-2 focus:rounded-control focus:bg-surface focus:px-3 focus:py-2 focus:text-ink">Terapkan</button>
-                </form>
+                    </ul>
+                </div>
                 <a href="{{ route('reports.index') }}" class="inline-flex h-11 items-center gap-2 rounded-control bg-surface px-4 text-[15px] font-semibold text-ink shadow-soft hover:bg-brand-50">
                     <x-icon name="download" class="size-[18px]" /> Ekspor
                 </a>

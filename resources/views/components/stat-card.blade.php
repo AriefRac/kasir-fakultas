@@ -1,7 +1,7 @@
 {{--
     Stat card untuk banner ungu dashboard: wadah putih transparan, kartu putih berisi
     ikon gradient + nilai + keterangan, label putih di bawah.
-    tone: violet | green | rose | sky | amber. href: tautan detail opsional (tombol "…").
+    tone: violet | green | rose | sky | amber. href: tautan detail opsional (tombol panah serong = buka halaman).
 --}}
 @props(['icon', 'value', 'label', 'note' => null, 'tone' => 'violet', 'href' => null])
 @php
@@ -27,7 +27,7 @@
         <p class="truncate text-[15px] font-semibold text-white">{{ $label }}</p>
         @if ($href)
             <a href="{{ $href }}" class="on-dark flex size-7 shrink-0 items-center justify-center rounded-full text-white hover:bg-white/15" aria-label="Lihat detail {{ $label }}">
-                <x-icon name="ellipsis" class="size-5" />
+                <x-icon name="arrow-up-right" class="size-5" />
             </a>
         @endif
     </div>

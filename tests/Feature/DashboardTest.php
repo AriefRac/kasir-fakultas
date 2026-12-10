@@ -91,3 +91,24 @@ it('shows the manager commission card as the sum of commission_unit times qty', 
 it('keeps the commission card away from cashiers', function () {
     $this->actingAs(kasir())->get(route('dashboard'))->assertForbidden();
 });
+
+it('offers the period picker as links that keep the other periods one tap away', function () {
+    $html = $this->actingAs($this->admin)->get(route('dashboard', ['period' => 'week']))->assertOk()->getContent();
+    $menu = str($html)->after('data-period-menu')->before('</ul>')->toString();
+
+    foreach (DashboardPeriod::cases() as $option) {
+        expect($menu)->toContain(route('dashboard', ['period' => $option->value]));
+    }
+    expect($menu)->toContain('aria-current="true"');
+    expect($html)->not->toContain('<select id="period"');
+});
+
+it('uses an arrow icon for the stat card detail links', function () {
+    $html = $this->actingAs($this->admin)->get(route('dashboard'))->getContent();
+
+    $arrowPath = str(svg('lucide-arrow-up-right')->toHtml())->after('>')->before('</svg>')->trim()->toString();
+    $dotsPath = str(svg('lucide-ellipsis')->toHtml())->after('>')->before('</svg>')->trim()->toString();
+    $detailLinks = str($html)->after('aria-label="Lihat detail')->toString();
+
+    expect($detailLinks)->toContain($arrowPath)->not->toContain($dotsPath);
+});
