@@ -169,7 +169,7 @@ Task 8 tidak bergantung pada task lain selain 0, jadi bisa dikerjakan kapan saja
 
 ## Fase 6 — Laporan, dashboard, audit
 
-- [ ] **14. Laporan PDF & CSV sesuai v2.0** (PRD 7.1: LAP-01, 02, 03, 04, 08; FR-LAP-01..04)
+- [x] **14. Laporan PDF & CSV sesuai v2.0** (PRD 7.1: LAP-01, 02, 03, 04, 08; FR-LAP-01..04)
   - tes: ubah `tests/Feature/ReportTest.php`:
     - LAP-01: kolom harga jual akhir, tanpa nomor referensi; versi Kasir tanpa komisi;
     - LAP-02: harga jual dasar, komisi per unit, total komisi, biaya dingin terpisah, MDR, TANPA_DANA, margin bersih; tanpa kolom refund/markup;
@@ -178,7 +178,7 @@ Task 8 tidak bergantung pada task lain selain 0, jadi bisa dikerjakan kapan saja
     - CSV memakai BOM UTF-8 dan pemisah dari pengaturan; nilai berawalan `=`/`+`/`-`/`@` diberi prefix `'`.
   - kode: `app/Services/ReportService.php`, `ReportController`, view `pdf/report`, `pdf/layout`, `reports/index`.
 
-- [ ] **15. Dashboard & daftar aksi audit** (FR-DSB-01; FR-AUD-01)
+- [x] **15. Dashboard & daftar aksi audit** (FR-DSB-01; FR-AUD-01)
   - tes: ubah `tests/Feature/DashboardTest.php` (kartu "Komisi" menggantikan "Markup"); tambah di test terkait bahwa impor CSV, pencocokan manual, pengembalian kelebihan bayar, dan pengajuan/keputusan komisi tercatat di `audit_logs` dengan nama aksi yang terdaftar di `config/audit.php`.
   - kode: `DashboardController`, view `dashboard`, `config/audit.php`, `resources/views/audit/*` (label aksi).
 
